@@ -185,7 +185,11 @@ final class AppState: ObservableObject {
     @Published var copiedShaToast: Bool = false
     @Published var alertMessage: String?
     @Published var isDropTargeted: Bool = false
-    @Published var isLogExpanded: Bool = true
+    @Published var isLogExpanded: Bool = false
+    @Published var isCheckingUpdate: Bool = false
+    @Published var availableUpdateVersion: String? = nil
+    @Published var availableUpdateURL: URL? = nil
+    @Published var updateStatusHint: String = ""
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -261,12 +265,58 @@ final class AppState: ObservableObject {
         !isBusy && !isChecking && blockingReasons.isEmpty
     }
 
+    var appVersion: String {
+        if let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !v.isEmpty {
+            return v
+        }
+        return RustBridge.coreVersion()
+    }
+
     init() {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         if let downloads {
             self.outputDir = downloads.path
         }
         refreshToolkit()
+        checkForAppUpdate(silent: true)
+    }
+
+    func checkForAppUpdate(silent: Bool = false) {
+        guard !isCheckingUpdate else { return }
+        isCheckingUpdate = true
+        if !silent { updateStatusHint = "检查中…" }
+        let current = appVersion
+        let weakSelf = self
+        Task { [weak weakSelf] in
+            do {
+                let info = try await UpdateService.checkLatest(currentVersion: current)
+                await MainActor.run {
+                    guard let self = weakSelf else { return }
+                    self.isCheckingUpdate = false
+                    if let info {
+                        self.availableUpdateVersion = info.versionTag
+                        self.availableUpdateURL = info.downloadURL
+                        self.updateStatusHint = "发现新版本 \(info.versionTag)"
+                    } else {
+                        self.availableUpdateVersion = nil
+                        self.availableUpdateURL = nil
+                        if !silent { self.updateStatusHint = "已是最新版" }
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    guard let self = weakSelf else { return }
+                    self.isCheckingUpdate = false
+                    if !silent { self.updateStatusHint = "检查失败" }
+                }
+            }
+        }
+    }
+
+    func openAvailableUpdate() {
+        if let url = availableUpdateURL {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func switchKind(_ newKind: ToolkitKind) {

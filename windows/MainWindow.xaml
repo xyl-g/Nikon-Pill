@@ -6,31 +6,30 @@
 
     <Grid AllowDrop="True" DragOver="Root_DragOver" Drop="Root_Drop">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="290" />
+            <ColumnDefinition Width="264" />
             <ColumnDefinition Width="1" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left Sidebar: Studio Control Rail -->
-        <Grid Grid.Column="0" Background="{ThemeResource LayerFillColorAltBrush}" Padding="18">
+        <!-- Left Sidebar -->
+        <Grid Grid.Column="0" Background="{ThemeResource LayerFillColorAltBrush}" Padding="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- Brand Hero -->
-            <Grid Grid.Row="0" ColumnSpacing="12" Margin="0,2,0,18">
+            <!-- Brand -->
+            <Grid Grid.Row="0" ColumnSpacing="11" Margin="0,2,0,18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-
-                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10"
+                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9"
                         Background="#181A1F" BorderBrush="#26FFFFFF" BorderThickness="1">
-                    <Canvas Width="40" Height="40">
-                        <Grid Width="24" Height="12" Canvas.Left="8" Canvas.Top="14"
-                              CornerRadius="6" RenderTransformOrigin="0.5,0.5">
+                    <Canvas Width="36" Height="36">
+                        <Grid Width="22" Height="11" Canvas.Left="7" Canvas.Top="12.5"
+                              CornerRadius="5.5" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform>
                                 <RotateTransform Angle="-45" />
                             </Grid.RenderTransform>
@@ -38,45 +37,38 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="#E53935" CornerRadius="6,0,0,6" />
-                            <Border Grid.Column="1" Background="#F5C518" CornerRadius="0,6,6,0" />
+                            <Border Grid.Column="0" Background="#E53935" CornerRadius="5.5,0,0,5.5" />
+                            <Border Grid.Column="1" Background="#F5C518" CornerRadius="0,5.5,5.5,0" />
                         </Grid>
                     </Canvas>
                 </Border>
-
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="Nikon Pill" FontSize="18" FontWeight="Bold" />
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Background="{StaticResource NikonGoldSoftBrush}" CornerRadius="4" Padding="6,2">
-                            <TextBlock Text="Z8 · C 3.11" FontSize="10.5" FontWeight="Bold" FontFamily="Consolas" />
-                        </Border>
-                        <TextBlock Text="Rust Core" FontSize="10.5" VerticalAlignment="Center"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Nikon Pill" FontSize="17" FontWeight="Bold" />
+                    <TextBlock Text="Z8 · C 3.11" FontSize="10.5" FontFamily="Consolas"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Grid>
 
-            <!-- Control Rail Body -->
+            <!-- Schemes & Firmware -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="18">
-                    <!-- Scheme Deck -->
-                    <StackPanel Spacing="8">
+                    <StackPanel Spacing="7">
                         <TextBlock Text="构建方案" FontSize="11" FontWeight="SemiBold"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
                         <Button x:Name="NfpSchemeBtn" Click="NfpSchemeBtn_Click"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Padding="8,9,10,9" CornerRadius="10">
-                            <Grid ColumnSpacing="10">
+                                Padding="6,8,9,8" CornerRadius="9">
+                            <Grid ColumnSpacing="9">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="3" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="NfpActiveBar" Grid.Column="0" Background="{StaticResource NikonGoldBrush}"
-                                        CornerRadius="2" Height="30" VerticalAlignment="Center" />
+                                        CornerRadius="2" Height="28" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="NikonFirmwarePatch" FontSize="13" FontWeight="SemiBold" />
-                                    <TextBlock Text="4 功能组 · 15 种组合 · 原生菜单" FontSize="11"
+                                    <TextBlock Text="NikonFirmwarePatch" FontSize="12.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="15 种组合 · 原生菜单" FontSize="10.5"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
@@ -84,22 +76,22 @@
 
                         <Button x:Name="FenestraV71SchemeBtn" Click="FenestraV71SchemeBtn_Click"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Padding="8,9,10,9" CornerRadius="10">
-                            <Grid ColumnSpacing="10">
+                                Padding="6,8,9,8" CornerRadius="9">
+                            <Grid ColumnSpacing="9">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="3" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="FenestraV71ActiveBar" Grid.Column="0" Background="Transparent"
-                                        CornerRadius="2" Height="30" VerticalAlignment="Center" />
+                                        CornerRadius="2" Height="28" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="Fenestra-YCX81" FontSize="13" FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock Text="Fenestra-YCX81" FontSize="12.5" FontWeight="SemiBold" />
                                         <Border Background="#26C7730A" CornerRadius="999" Padding="5,1" VerticalAlignment="Center">
                                             <TextBlock Text="实验" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource WarnAmberBrush}" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="V71.7-r7 · 3D LUT · XM6 · 实况" FontSize="11"
+                                    <TextBlock Text="V71.7-r7 · 3D LUT / 实况" FontSize="10.5"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
@@ -107,85 +99,72 @@
 
                         <Button x:Name="FenestraSchemeBtn" Click="FenestraSchemeBtn_Click"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Padding="8,9,10,9" CornerRadius="10">
-                            <Grid ColumnSpacing="10">
+                                Padding="6,8,9,8" CornerRadius="9">
+                            <Grid ColumnSpacing="9">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="3" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="FenestraActiveBar" Grid.Column="0" Background="Transparent"
-                                        CornerRadius="2" Height="30" VerticalAlignment="Center" />
+                                        CornerRadius="2" Height="28" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="Fenestra-PIPA12344" FontSize="13" FontWeight="SemiBold" />
-                                    <TextBlock Text="cold-retry3 r10 · Z8Mouldes" FontSize="11"
+                                    <TextBlock Text="Fenestra-PIPA12344" FontSize="12.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="cold-retry3 r10" FontSize="10.5"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Button>
                     </StackPanel>
 
-                    <!-- Firmware Cartridge Slot -->
-                    <StackPanel Spacing="8">
+                    <!-- Firmware Slot -->
+                    <StackPanel Spacing="7">
                         <Grid>
                             <TextBlock Text="原厂固件" FontSize="11" FontWeight="SemiBold"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                             <Button x:Name="RecheckBtn" Content="重新校验" Click="RecheckBtn_Click"
-                                    HorizontalAlignment="Right" Padding="8,2" FontSize="11" IsEnabled="False" />
+                                    HorizontalAlignment="Right" Padding="7,2" FontSize="11" IsEnabled="False" />
                         </Grid>
-
                         <Button x:Name="PickFirmwareBtn" Click="PickFirmwareBtn_Click"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Padding="12" CornerRadius="10">
-                            <StackPanel Spacing="3">
-                                <TextBlock x:Name="FirmwareNameText" Text="点击或拖入固件" FontSize="12.5" FontWeight="SemiBold" />
-                                <TextBlock x:Name="FirmwareMetaText" Text="原厂 Z_8_0311.bin" FontSize="11" FontFamily="Consolas"
+                                Padding="10" CornerRadius="9">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="FirmwareNameText" Text="选择或拖入固件" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="FirmwareMetaText" Text="Z_8_0311.bin" FontSize="10.5" FontFamily="Consolas"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
-
-                    <!-- Z8 Top-LCD Readout -->
-                    <Border Background="#17191E" BorderBrush="#1FFFFFFF" BorderThickness="1"
-                            CornerRadius="12" Padding="13">
-                        <StackPanel Spacing="10">
-                            <Grid>
-                                <TextBlock Text="Z8 TOP LCD" FontSize="10" FontWeight="Bold" FontFamily="Consolas"
-                                           Foreground="#73FFFFFF" />
-                                <Ellipse x:Name="LcdLed" Width="6" Height="6" Fill="#40FFFFFF"
-                                         HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            </Grid>
-                            <Grid>
-                                <TextBlock x:Name="LcdVersionText" Text="C 04.08" FontSize="24" FontWeight="Bold"
-                                           FontFamily="Consolas" Foreground="#F5BF17" />
-                                <TextBlock x:Name="LcdGroupText" Text="4/4 GRP" FontSize="11" FontWeight="SemiBold"
-                                           FontFamily="Consolas" Foreground="#BFFFFFFF"
-                                           HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                            </Grid>
-                            <Border Height="1" Background="#1AFFFFFF" />
-                            <Grid>
-                                <TextBlock x:Name="LcdFileText" Text="Z_8_0408.bin" FontSize="10.5" FontFamily="Consolas"
-                                           Foreground="#9EFFFFFF" TextTrimming="CharacterEllipsis" />
-                                <TextBlock x:Name="LcdTagText" Text="p0" FontSize="10.5" FontWeight="SemiBold"
-                                           FontFamily="Consolas" Foreground="#8CFFFFFF" HorizontalAlignment="Right" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Sidebar Footer -->
-            <StackPanel Grid.Row="2" Spacing="8" Margin="0,12,0,0">
+            <!-- Sidebar Footer: Toolkit Warning + App Update -->
+            <StackPanel Grid.Row="2" Spacing="8" Margin="0,10,0,0">
                 <TextBlock x:Name="ToolkitStatusText" FontSize="11" TextWrapping="Wrap"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button x:Name="PickToolkitBtn" Content="切换本地工具包…" Click="PickToolkitBtn_Click"
+                           Foreground="{StaticResource WarnAmberBrush}" Visibility="Collapsed" />
+                <Button x:Name="PickToolkitBtn" Content="选择工具包…" Click="PickToolkitBtn_Click"
                         HorizontalAlignment="Stretch" Visibility="Collapsed" />
+                <Border Height="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Button x:Name="DownloadUpdateBtn" Click="DownloadUpdateBtn_Click"
+                        HorizontalAlignment="Stretch" Visibility="Collapsed"
+                        Background="{StaticResource NikonGoldSoftBrush}" CornerRadius="8" Padding="10,7">
+                    <TextBlock x:Name="DownloadUpdateText" FontSize="11.5" FontWeight="SemiBold" />
+                </Button>
+                <Grid x:Name="VersionCheckRow">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <TextBlock x:Name="AppVersionText" Text="v0.4.3" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="UpdateHintText" FontSize="11"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <Button x:Name="CheckUpdateBtn" Content="检查更新" Click="CheckUpdateBtn_Click"
+                            HorizontalAlignment="Right" Padding="7,2" FontSize="11" />
+                </Grid>
             </StackPanel>
         </Grid>
 
-        <!-- Vertical Divider -->
         <Border Grid.Column="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
-        <!-- Right Workspace Stage -->
+        <!-- Right Workspace -->
         <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -195,44 +174,37 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- Top Context Header -->
-            <Grid Grid.Row="0" Padding="26,16">
-                <StackPanel Spacing="2">
-                    <TextBlock x:Name="StageTitleText" Text="NikonFirmwarePatch 组合工作台" FontSize="17" FontWeight="Bold" />
-                    <TextBlock x:Name="StageSubtitleText" Text="自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成"
-                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="999" Padding="10,5"
+            <!-- Minimal Header -->
+            <Grid Grid.Row="0" Padding="24,14">
+                <TextBlock x:Name="StageTitleText" Text="NikonFirmwarePatch" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="999" Padding="9,4"
                         Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                    <TextBlock x:Name="HeaderStatusText" Text="等待原厂固件" FontSize="11.5" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HeaderStatusText" Text="待选择固件" FontSize="11" FontWeight="SemiBold" />
                 </Border>
             </Grid>
 
             <Border Grid.Row="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
-            <!-- Workspace Scroll Canvas -->
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="18" Padding="26,20">
-
+                <StackPanel Spacing="16" Padding="24,18">
                     <InfoBar x:Name="CheckErrorBar" IsOpen="False" IsClosable="False" Severity="Error"
-                             Title="固件校验失败 · SHA-256 与官方记录不一致" />
+                             Title="固件校验失败" />
 
                     <!-- NFP Feature Matrix -->
                     <StackPanel x:Name="FeaturesCard" Spacing="10">
                         <Grid>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <TextBlock Text="补丁功能组" FontSize="14" FontWeight="Bold" />
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="999" Padding="8,2">
-                                    <TextBlock x:Name="FeatureCountText" Text="已选 4 / 4" FontSize="11.5" FontFamily="Consolas" />
-                                </Border>
+                                <TextBlock Text="补丁功能组" FontSize="13.5" FontWeight="Bold" />
+                                <TextBlock x:Name="FeatureCountText" Text="4/4" FontSize="11" FontFamily="Consolas"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                                <Button Content="全选" Click="SelectAllBtn_Click" Padding="10,4" />
-                                <Button Content="清空" Click="SelectNoneBtn_Click" Padding="10,4" />
+                                <Button Content="全选" Click="SelectAllBtn_Click" Padding="9,3" />
+                                <Button Content="清空" Click="SelectNoneBtn_Click" Padding="9,3" />
                             </StackPanel>
                         </Grid>
 
-                        <Grid x:Name="FeaturesGrid" ColumnSpacing="12" RowSpacing="12">
+                        <Grid x:Name="FeaturesGrid" ColumnSpacing="10" RowSpacing="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -240,161 +212,97 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Fenestra-YCX81 V71.7-r7 Showcase Card -->
+                    <!-- Fenestra-YCX81 Compact Warning Card -->
                     <Border x:Name="FenestraV71ShowcaseCard" Visibility="Collapsed"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{StaticResource NikonGoldBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="16">
-                        <StackPanel Spacing="12">
-                            <Grid>
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="Fenestra-YCX81 · V71.7-r7 (live-filmsim 集成方案)" FontSize="14.5" FontWeight="Bold" />
-                                    <TextBlock Text="支持自定义相机菜单版本号，构建后自动运行独立 verify.py 并导出 FENESTRA/（6 个开源插件文件）"
-                                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                                <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Background="{StaticResource NikonGoldSoftBrush}" CornerRadius="999" Padding="8,4">
-                                    <TextBlock Text="含 NFP v0.5.1" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas" />
-                                </Border>
-                            </Grid>
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="11" Padding="14">
+                        <StackPanel Spacing="10">
                             <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
-                                     Title="风险与可靠性提醒 · 非标准发布分支"
-                                     Message="YCX81 仓库发布包非标准发布流程、上游可靠性较弱，且 V71.7-r7 尚未完成实机完整验证（physical_camera_verified = false）。实况后卷保存期间切模式/回放/断电存在黑屏或死机风险；刷回原厂前须先将图像区域改回 FX。请勿用于重要或不可替代的拍摄任务。" />
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="1. 实时 3D LUT + XM6" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="照片菜单第 47 行选 .cube，528 KiB L2 加速 + 硬件颗粒/HDF" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="2. 实况 + C64 + 竖屏" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="30fps 实况照片、双卡 C64 滤镜槽与 5 套三语 .wlm 插件" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="3. 自动导出 FENESTRA/" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="刷入 .bin 后将输出目录的 FENESTRA/ 拷至卡根目录" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                                     Title="非标准发布分支 · 风险提示"
+                                     Message="YCX81 仓库可靠性较弱且尚未完成实机验证（physical_camera_verified = false）。请勿用于重要拍摄；实况保存中切模式/断电有死机风险；刷回原厂前须改回 FX。" />
+                            <TextBlock Text="内置 3D LUT / XM6 硬件 DSP / 实况照片 / C64 与重定位 NFP v0.5.1；构建后自动导出 FENESTRA/（6 文件），颗粒需自备 ZF_GRAIN.BIN。"
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <!-- Fenestra-PIPA12344 Showcase Card -->
+                    <!-- Fenestra-PIPA12344 Compact Card -->
                     <Border x:Name="FenestraShowcaseCard" Visibility="Collapsed"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="16">
-                        <StackPanel Spacing="12">
-                            <Grid>
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="Fenestra-PIPA12344 · cold-retry3 (r10 官方基线)" FontSize="14.5" FontWeight="Bold" />
-                                    <TextBlock Text="无需选择功能组与版本号，直接应用官方钉值 .fxpatch 并核对产物哈希"
-                                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                                <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Background="{StaticResource OkGreenSoftBrush}" CornerRadius="999" Padding="8,4">
-                                    <TextBlock Text="0a9cdd07…" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas"
-                                               Foreground="{StaticResource OkGreenBrush}" />
-                                </Border>
-                            </Grid>
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="1. 生成基线固件" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="秒级输出 Z_8_0311-cold-retry3.bin" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="2. 改名刷入相机" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="改名 Z_8_0311.bin 拷至存储卡根目录" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="3. 加载 .wlm 插件" FontSize="12.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="放入 FENESTRA/ 目录，冷启进入 Z8Mouldes" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
+                            BorderThickness="1" CornerRadius="11" Padding="14">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="一键应用 r10 官方基线；刷机时将产物改名为 Z_8_0311.bin 拷至卡根目录，并搭配 FENESTRA/ 插件目录。"
+                                       FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Border Grid.Column="1" Background="{StaticResource OkGreenSoftBrush}" CornerRadius="999" Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock Text="0a9cdd07…" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas"
+                                           Foreground="{StaticResource OkGreenBrush}" />
+                            </Border>
+                        </Grid>
                     </Border>
 
-                    <!-- Identity & Output Card -->
+                    <!-- Identity & Output -->
                     <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="16">
-                        <StackPanel Spacing="12">
-                            <TextBlock x:Name="OutputSectionTitle" Text="版本身份与输出" FontSize="14" FontWeight="Bold" />
-                            <Grid ColumnSpacing="14">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            BorderThickness="1" CornerRadius="11" Padding="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                                <StackPanel x:Name="VersionFieldPanel" Grid.Column="0" Spacing="5">
-                                    <TextBlock Text="公开版本（NN.NN）" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <TextBox x:Name="VersionBox" Text="04.08" Width="104" FontFamily="Consolas"
+                            <StackPanel x:Name="VersionFieldPanel" Grid.Column="0" Spacing="5">
+                                <TextBlock Text="公开版本" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBox x:Name="VersionBox" Text="04.08" Width="88" FontFamily="Consolas"
                                              TextChanged="IdentityBox_TextChanged" />
+                                    <Border x:Name="CameraPreviewBadge" Background="{StaticResource OkGreenSoftBrush}"
+                                            CornerRadius="5" Padding="6,4" VerticalAlignment="Center">
+                                        <TextBlock x:Name="CameraPreviewText" Text="C 04.08" FontSize="11" FontWeight="Bold"
+                                                   FontFamily="Consolas" Foreground="{StaticResource OkGreenBrush}" />
+                                    </Border>
                                 </StackPanel>
+                            </StackPanel>
 
-                                <StackPanel x:Name="TagFieldPanel" Grid.Column="1" Spacing="5">
-                                    <TextBlock Text="内部 tag" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <TextBox x:Name="TagBox" Text="p0" Width="76" FontFamily="Consolas"
+                            <StackPanel x:Name="TagFieldPanel" Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Tag" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBox x:Name="TagBox" Text="p0" Width="64" FontFamily="Consolas"
+                                         TextChanged="IdentityBox_TextChanged" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="5">
+                                <TextBlock Text="输出目录" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="OutputDirBox" Grid.Column="0" PlaceholderText="选择保存目录"
                                              TextChanged="IdentityBox_TextChanged" />
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="2" Spacing="5">
-                                    <TextBlock Text="输出目录" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <Grid ColumnSpacing="6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="OutputDirBox" Grid.Column="0" PlaceholderText="选择保存目录"
-                                                 TextChanged="IdentityBox_TextChanged" />
-                                        <Button x:Name="PickOutputBtn" Grid.Column="1" Content="更改…" Click="PickOutputBtn_Click" />
-                                    </Grid>
-                                </StackPanel>
-                            </Grid>
-
-                            <TextBlock x:Name="OutputPreviewText" Text="输出预览：—" FontSize="11" FontFamily="Consolas"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
+                                    <Button x:Name="PickOutputBtn" Grid.Column="1" Content="更改…" Click="PickOutputBtn_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Result Card -->
                     <Border x:Name="ResultCard" Visibility="Collapsed"
                             Background="{StaticResource OkGreenSoftBrush}"
                             BorderBrush="{StaticResource OkGreenBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="15">
+                            BorderThickness="1" CornerRadius="11" Padding="13">
                         <StackPanel Spacing="8">
-                            <TextBlock x:Name="ResultTitleText" FontSize="14.5" FontWeight="Bold"
+                            <TextBlock x:Name="ResultTitleText" FontSize="13.5" FontWeight="Bold"
                                        Foreground="{StaticResource OkGreenBrush}" />
-                            <TextBlock x:Name="ResultDetailText" FontSize="11.5" FontFamily="Consolas"
-                                       TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                            <TextBlock x:Name="ResultDetailText" FontSize="11" FontFamily="Consolas"
+                                       TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Content="打开输出目录" Style="{StaticResource AccentButtonStyle}" Click="OpenOutputBtn_Click" />
                                 <Button Content="复制 SHA-256" Click="CopyShaBtn_Click" />
                                 <Button x:Name="ReverifyBtn" Content="重新校验" Click="ReverifyBtn_Click" />
@@ -402,45 +310,40 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Dark Terminal Console -->
-                    <StackPanel Spacing="8">
-                        <Grid>
-                            <TextBlock Text="构建终端" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
-                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                                <Button Content="复制" Click="CopyLogBtn_Click" Padding="10,3" />
-                                <Button Content="清空" Click="ClearLogBtn_Click" Padding="10,3" />
+                    <!-- Collapsible Log Expander -->
+                    <Expander x:Name="LogExpander" Header="日志" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="False">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button Content="复制" Click="CopyLogBtn_Click" Padding="9,2" />
+                                <Button Content="清空" Click="ClearLogBtn_Click" Padding="9,2" />
                             </StackPanel>
-                        </Grid>
-                        <Border Background="#14161B" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="10" Height="140">
-                            <ScrollViewer x:Name="LogScrollViewer" Padding="11">
-                                <TextBlock x:Name="LogTextBlock" FontFamily="Consolas" FontSize="11.5"
-                                           Foreground="#E0FFFFFF" TextWrapping="Wrap" IsTextSelectionEnabled="True"
-                                           Text="$ 等待选择原厂固件或启动构建…" />
-                            </ScrollViewer>
-                        </Border>
-                    </StackPanel>
-
+                            <Border Background="#14161B" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="9" Height="130">
+                                <ScrollViewer x:Name="LogScrollViewer" Padding="10">
+                                    <TextBlock x:Name="LogTextBlock" FontFamily="Consolas" FontSize="11"
+                                               Foreground="#E0FFFFFF" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
 
             <Border Grid.Row="3" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
             <!-- Bottom Action Dock -->
-            <Grid Grid.Row="4" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" Padding="26,13" ColumnSpacing="12">
+            <Grid Grid.Row="4" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" Padding="24,12" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-
-                <ProgressRing x:Name="BusyRing" Grid.Column="0" Width="18" Height="18" IsActive="False" Visibility="Collapsed" />
-                <TextBlock x:Name="ReadyHintText" Grid.Column="1" VerticalAlignment="Center" FontSize="12.5"
+                <ProgressRing x:Name="BusyRing" Grid.Column="0" Width="16" Height="16" IsActive="False" Visibility="Collapsed" />
+                <TextBlock x:Name="ReadyHintText" Grid.Column="1" VerticalAlignment="Center" FontSize="12"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="CancelBtn" Content="取消构建" Click="CancelBtn_Click" Visibility="Collapsed" />
+                    <Button x:Name="CancelBtn" Content="取消" Click="CancelBtn_Click" Visibility="Collapsed" />
                     <Button x:Name="BuildBtn" Content="构建固件" Style="{StaticResource AccentButtonStyle}"
-                            Click="BuildBtn_Click" IsEnabled="False" Padding="20,8" />
+                            Click="BuildBtn_Click" IsEnabled="False" Padding="18,7" />
                 </StackPanel>
             </Grid>
         </Grid>

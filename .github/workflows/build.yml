@@ -7,20 +7,55 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write        # needed for the tag -> Release upload
+  contents: write
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0        # git describe needs the tags
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install PySide6 capstone==5.0.7
-      - run: zsh build-macos.sh
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Rust core & SwiftUI app
+        run: |
+          MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release --manifest-path core/Cargo.toml
+          swift build -c release --package-path macos
+          mkdir -p build dist
+          swift macos/scripts/make_icon.swift build/AppIcon.icns
+      - name: Vendor upstream NFP & Fenestra release assets + standalone Python
+        run: |
+          mkdir -p vendor
+          curl -sL -o vendor/nfp-toolkit.zip "https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/download/v0.5.0/NikonFirmwarePatch-v0.5.0-toolkit.zip"
+          echo "f88181d69b55441dfff44cf7ac838d92d7493ddcdb7b1afef46ff3ed98516c18  vendor/nfp-toolkit.zip" | shasum -a 256 -c -
+          unzip -q -o vendor/nfp-toolkit.zip -d vendor
+
+          mkdir -p vendor/fenestra-z8/host
+          curl -sfL -o vendor/fenestra-z8/patcher.py "https://raw.githubusercontent.com/PIPA12344/Fenestra-Z8-C311-source/cold-retry3-source/patcher.py"
+          curl -sfL -o vendor/fenestra-z8/host/cipher_patch.py "https://raw.githubusercontent.com/PIPA12344/Fenestra-Z8-C311-source/cold-retry3-source/host/cipher_patch.py"
+          curl -sL -o vendor/fenestra-z8/cold-retry3.fxpatch "https://github.com/PIPA12344/Fenestra-Z8-C311-source/releases/download/wlm-2026.11.10-r10/cold-retry3.fxpatch"
+          echo "395b05e5db84c464e6cb44b178623cf5d237cd9aef5d8ed9ad0b8cfc244758a1  vendor/fenestra-z8/cold-retry3.fxpatch" | shasum -a 256 -c -
+
+          mkdir -p vendor/python-standalone
+          curl -sfL "https://github.com/astral-sh/python-build-standalone/releases/download/20250317/cpython-3.12.9+20250317-aarch64-apple-darwin-install_only_stripped.tar.gz" | tar -xz -C vendor/python-standalone --strip-components=1
+          vendor/python-standalone/bin/python3 -m pip install --quiet --no-cache-dir 'capstone==5.0.7'
+      - name: Assemble Nikon Pill.app & DMG
+        run: |
+          VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)
+          VERSION=${VERSION:-0.4.0-dev}
+          APP="dist/Nikon Pill.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp macos/.build/release/NikonPill "$APP/Contents/MacOS/NikonPill"
+          cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          sed "s/__VERSION__/${VERSION}/g" macos/Info.plist.template > "$APP/Contents/Info.plist"
+          rsync -a --exclude 'luts' --exclude 'docs' --exclude '.git' --exclude '__pycache__' vendor/NikonFirmwarePatch-v0.5.0/ "$APP/Contents/Resources/nfp/"
+          rsync -a --exclude 'emulation' --exclude 'linux' --exclude 'tests' --exclude 'docs' --exclude '.git' --exclude '__pycache__' vendor/fenestra-z8/ "$APP/Contents/Resources/fenestra/"
+          rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude 'test' --exclude 'tests' vendor/python-standalone/ "$APP/Contents/Resources/python/"
+          codesign --force --deep -s - "$APP"
+          mkdir -p build/dmg-staging
+          cp -R "$APP" build/dmg-staging/
+          ln -sf /Applications build/dmg-staging/Applications
+          hdiutil create -volname "Nikon Pill" -srcfolder build/dmg-staging -ov -format UDZO "dist/NikonPill-${VERSION}-macOS.dmg"
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
@@ -37,20 +72,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0        # git describe needs the tags
-      - uses: actions/setup-python@v5
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: '3.12'
-      - run: pip install PySide6 capstone==5.0.7
-      - shell: cmd
-        run: build-windows.bat
-      - name: Upload EXE artifact
+          dotnet-version: '8.0.x'
+      - name: Build Rust core & WinUI 3 app
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path core/Cargo.toml
+          dotnet publish windows/NikonPill.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist/NikonPill-Windows-x64
+      - name: Vendor upstream NFP & Fenestra release assets + standalone Python
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path vendor | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/download/v0.5.0/NikonFirmwarePatch-v0.5.0-toolkit.zip" -OutFile vendor/nfp-toolkit.zip
+          if ((Get-FileHash vendor/nfp-toolkit.zip -Algorithm SHA256).Hash.ToLower() -ne "f88181d69b55441dfff44cf7ac838d92d7493ddcdb7b1afef46ff3ed98516c18") { throw "NFP SHA mismatch" }
+          Expand-Archive -Path vendor/nfp-toolkit.zip -DestinationPath vendor -Force
+
+          New-Item -ItemType Directory -Force -Path vendor/fenestra-z8/host | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/PIPA12344/Fenestra-Z8-C311-source/cold-retry3-source/patcher.py" -OutFile vendor/fenestra-z8/patcher.py
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/PIPA12344/Fenestra-Z8-C311-source/cold-retry3-source/host/cipher_patch.py" -OutFile vendor/fenestra-z8/host/cipher_patch.py
+          Invoke-WebRequest -Uri "https://github.com/PIPA12344/Fenestra-Z8-C311-source/releases/download/wlm-2026.11.10-r10/cold-retry3.fxpatch" -OutFile vendor/fenestra-z8/cold-retry3.fxpatch
+          if ((Get-FileHash vendor/fenestra-z8/cold-retry3.fxpatch -Algorithm SHA256).Hash.ToLower() -ne "395b05e5db84c464e6cb44b178623cf5d237cd9aef5d8ed9ad0b8cfc244758a1") { throw "Fenestra SHA mismatch" }
+
+          New-Item -ItemType Directory -Force -Path vendor/python-win-x64 | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/astral-sh/python-build-standalone/releases/download/20250317/cpython-3.12.9+20250317-x86_64-pc-windows-msvc-install_only_stripped.tar.gz" -OutFile vendor/py-win.tar.gz
+          tar -xzf vendor/py-win.tar.gz -C vendor/python-win-x64 --strip-components=1
+          & vendor/python-win-x64/python.exe -m pip install --quiet --no-cache-dir 'capstone==5.0.7'
+      - name: Stage & Zip Windows bundle
+        shell: pwsh
+        run: |
+          $VERSION = (git describe --tags --abbrev=0 2>$null)
+          if ($VERSION) { $VERSION = $VERSION.TrimStart('v') } else { $VERSION = "0.4.0-dev" }
+          Copy-Item -Recurse -Force vendor/NikonFirmwarePatch-v0.5.0 dist/NikonPill-Windows-x64/nfp
+          Copy-Item -Recurse -Force vendor/fenestra-z8 dist/NikonPill-Windows-x64/fenestra
+          Copy-Item -Recurse -Force vendor/python-win-x64 dist/NikonPill-Windows-x64/python
+          Copy-Item -Force core/target/release/nikon_pill_core.dll dist/NikonPill-Windows-x64/nikon_pill_core.dll
+          Compress-Archive -Path dist/NikonPill-Windows-x64/* -DestinationPath "dist/NikonPill-${VERSION}-Windows-x64.zip"
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: NikonPill-Windows
-          path: dist/NikonPill-*-Windows.exe
-      - name: Attach EXE to GitHub Release
+          path: dist/NikonPill-*-Windows-x64.zip
+      - name: Attach Windows ZIP to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/NikonPill-*-Windows.exe
+          files: dist/NikonPill-*-Windows-x64.zip

@@ -1,0 +1,4 @@
+module CNikonPillCore [system] {
+    header "shim.h"
+    export *
+}

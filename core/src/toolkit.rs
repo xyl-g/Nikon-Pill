@@ -147,10 +147,11 @@ pub fn detect_toolkit(
     let bundled_path = resources_dir
         .filter(|s| !s.is_empty())
         .map(|d| PathBuf::from(d).join(bundled_sub))
-        .filter(|p| p.is_dir());
+        .filter(|p| p.is_dir())
+        .map(|p| unwrap_nested_toolkit_dir(p, kind));
 
     let (root, is_bundled) = if let Some(explicit) = explicit_root.filter(|s| !s.is_empty()) {
-        (PathBuf::from(explicit), false)
+        (unwrap_nested_toolkit_dir(PathBuf::from(explicit), kind), false)
     } else if let Some(b) = bundled_path {
         (b, true)
     } else {
@@ -171,6 +172,32 @@ pub fn detect_toolkit(
         "fenestra-v71" => detect_nfp_like(&root, is_bundled, "fenestra-v71"),
         _ => detect_nfp_like(&root, is_bundled, "nfp"),
     }
+}
+
+fn unwrap_nested_toolkit_dir(dir: PathBuf, kind: &str) -> PathBuf {
+    let marker = if kind == "fenestra" {
+        "patcher.py"
+    } else {
+        "patch.py"
+    };
+    if dir.join(marker).is_file() {
+        return dir;
+    }
+    // Resiliently handle non-standard release ZIPs that nest an extra top-level folder
+    // or place nfp-builder under research/z8-live/nfp-builder.
+    let nested_nfp = dir.join("research").join("z8-live").join("nfp-builder");
+    if nested_nfp.join(marker).is_file() {
+        return nested_nfp;
+    }
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() && p.join(marker).is_file() {
+                return p;
+            }
+        }
+    }
+    dir
 }
 
 fn find_dev_vendor(kind: &str) -> Option<PathBuf> {
@@ -254,7 +281,7 @@ fn detect_nfp_like(root: &Path, is_bundled: bool, kind_label: &str) -> Result<To
     let mut notes = Vec::new();
     let (mode, ready) = if is_bundled {
         notes.push(if kind_label == "fenestra-v71" {
-            "内置 Fenestra V71.7-r7 工具包（含 5 套 .wlm 与重定位 NFP v0.5.1）".to_string()
+            "⚠ 实验分支：YCX81 非标准发布包，可靠性与实机验证较弱，请谨慎使用".to_string()
         } else if prebuilt_count > 0 {
             format!("内置官方 Release 工具包（{} 个预编译补丁单元）", prebuilt_count)
         } else {
@@ -271,6 +298,10 @@ fn detect_nfp_like(root: &Path, is_bundled: bool, kind_label: &str) -> Result<To
         notes.push("源码模式：未找到 clang，请改用官方 Release 工具包".to_string());
         ("source".to_string(), false)
     };
+
+    if kind_label == "fenestra-v71" && !is_bundled {
+        notes.push("⚠ 实验分支：YCX81 非标准发布包，可靠性与实机验证较弱，请谨慎使用".to_string());
+    }
 
     Ok(ToolkitInfo {
         kind: kind_label.to_string(),

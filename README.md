@@ -5,7 +5,8 @@
 | 方案 | 来源 | 特点 |
 |---|---|---|
 | **NikonFirmwarePatch** | [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.0 / v0.5.1 | 四功能组任意组合（15 种）、自定版本号（相机菜单显示）、构建含独立字节级校验 |
-| **Fenestra Z8 (cold-retry3)** | [PIPA12344/Fenestra-Z8-C311-source](https://github.com/PIPA12344/Fenestra-Z8-C311-source) r10 | 官方基线一键应用（秒级），机内经 **Z8Mouldes** 模块菜单使用，功能经 `.wlm` 插件扩展 |
+| **Fenestra-YCX81**（实验） | `YCX81/fenestra-z8` V71.7-r7 | 实时 3D LUT + CEVA-XM6 DSP + 实况照片 + C64 + 含 NFP v0.5.1；**⚠ 非标准发布流程、上游可靠性较弱且 V71.7-r7 尚未实机验证，请谨慎使用** |
+| **Fenestra-PIPA12344** | [PIPA12344/Fenestra-Z8-C311-source](https://github.com/PIPA12344/Fenestra-Z8-C311-source) r10 | 官方基线一键应用（秒级），机内经 **Z8Mouldes** 模块菜单使用，功能经 `.wlm` 插件扩展 |
 
 自 **v0.4.0** 起，Nikon Pill 已从 PySide6 + PyInstaller 重构为 **原生桌面 + Rust 共享核心** 架构：
 

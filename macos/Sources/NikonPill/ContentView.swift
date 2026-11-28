@@ -153,10 +153,19 @@ struct ContentView: View {
                     .frame(width: 3.5, height: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Text(item.shortTitle)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.primary)
+                        if item == .fenestraV71 {
+                            Text("实验")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundStyle(warnAmber)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(warnAmber.opacity(0.15))
+                                .clipShape(Capsule())
+                        }
                         Spacer()
                         if selected {
                             Image(systemName: "checkmark.circle.fill")
@@ -690,6 +699,33 @@ struct ContentView: View {
                     .clipShape(Capsule())
             }
 
+            // Prominent Risk & Reliability Warning Banner
+            HStack(alignment: .top, spacing: 9) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(warnAmber)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("风险与可靠性提醒 · 非标准发布分支")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(warnAmber)
+                    Text("YCX81 仓库发布包非标准发布流程、上游可靠性较弱，且 V71.7-r7 尚未完成实机完整验证（physical_camera_verified = false）。实况后卷保存期间切模式/回放/断电存在黑屏或死机风险；刷回原厂前须先将图像区域改回 FX。请勿用于重要商业或不可替代的拍摄任务。")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(warnAmber.opacity(0.10))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(warnAmber.opacity(0.35), lineWidth: 1)
+            )
+
             HStack(spacing: 10) {
                 fenestraStep(num: "1", title: "实时 3D LUT + XM6 DSP", detail: "照片菜单第 47 行选 .cube，528 KiB L2 加速 + 硬件颗粒/HDF")
                 fenestraStep(num: "2", title: "实况照片 + C64 + 竖屏", detail: "30fps 实况照片、双卡 C64 滤镜槽与 5 套三语 .wlm 插件")
@@ -703,7 +739,7 @@ struct ContentView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(nikonGold.opacity(0.45), lineWidth: 1.2)
+                .strokeBorder(warnAmber.opacity(0.45), lineWidth: 1.2)
         )
     }
 

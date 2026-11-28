@@ -93,7 +93,12 @@
                                 <Border x:Name="FenestraV71ActiveBar" Grid.Column="0" Background="Transparent"
                                         CornerRadius="2" Height="30" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="Fenestra-YCX81" FontSize="13" FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="Fenestra-YCX81" FontSize="13" FontWeight="SemiBold" />
+                                        <Border Background="#26C7730A" CornerRadius="999" Padding="5,1" VerticalAlignment="Center">
+                                            <TextBlock Text="实验" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource WarnAmberBrush}" />
+                                        </Border>
+                                    </StackPanel>
                                     <TextBlock Text="V71.7-r7 · 3D LUT · XM6 · 实况" FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
@@ -252,6 +257,9 @@
                                     <TextBlock Text="含 NFP v0.5.1" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas" />
                                 </Border>
                             </Grid>
+                            <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
+                                     Title="风险与可靠性提醒 · 非标准发布分支"
+                                     Message="YCX81 仓库发布包非标准发布流程、上游可靠性较弱，且 V71.7-r7 尚未完成实机完整验证（physical_camera_verified = false）。实况后卷保存期间切模式/回放/断电存在黑屏或死机风险；刷回原厂前须先将图像区域改回 FX。请勿用于重要或不可替代的拍摄任务。" />
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />

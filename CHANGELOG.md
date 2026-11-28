@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循语义化。
 
+## [0.4.2] — 2026-11-29
+
+### 新增
+- **三方案原生支持**（按作者命名区分两个 Fenestra 分支）：
+  - **NikonFirmwarePatch**（XinmiaoZhao）：4 功能组 15 种组合 + 自定版本号 + 独立校验
+  - **Fenestra-YCX81**（`YCX81/fenestra-z8` V71.7-r7）：新增 `fenestra-v71` 后端，调用其 NFP 兼容构建器 `live-filmsim`（含实时 3D LUT、CEVA-XM6 硬件 DSP、实况照片、C64、竖屏录像与重定位 NFP v0.5.1），支持自定版本号、独立 `verify.py` 校验，并自动导出 `FENESTRA/` 6 个开源运行时文件
+  - **Fenestra-PIPA12344**（`PIPA12344/Fenestra-Z8-C311-source` cold-retry3 r10）：官方基线一键应用 + 哈希比对
+
 ## [0.4.1] — 2026-11-28
 
 ### 界面重设计

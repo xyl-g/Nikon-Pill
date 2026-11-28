@@ -82,6 +82,24 @@
                             </Grid>
                         </Button>
 
+                        <Button x:Name="FenestraV71SchemeBtn" Click="FenestraV71SchemeBtn_Click"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Padding="8,9,10,9" CornerRadius="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="FenestraV71ActiveBar" Grid.Column="0" Background="Transparent"
+                                        CornerRadius="2" Height="30" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Fenestra-YCX81" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="V71.7-r7 · 3D LUT · XM6 · 实况" FontSize="11"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
                         <Button x:Name="FenestraSchemeBtn" Click="FenestraSchemeBtn_Click"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                 Padding="8,9,10,9" CornerRadius="10">
@@ -93,8 +111,8 @@
                                 <Border x:Name="FenestraActiveBar" Grid.Column="0" Background="Transparent"
                                         CornerRadius="2" Height="30" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="Fenestra Z8" FontSize="13" FontWeight="SemiBold" />
-                                    <TextBlock Text="cold-retry3 r10 · 秒级一键应用" FontSize="11"
+                                    <TextBlock Text="Fenestra-PIPA12344" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="cold-retry3 r10 · Z8Mouldes" FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
@@ -217,7 +235,55 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Fenestra Showcase Card -->
+                    <!-- Fenestra-YCX81 V71.7-r7 Showcase Card -->
+                    <Border x:Name="FenestraV71ShowcaseCard" Visibility="Collapsed"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{StaticResource NikonGoldBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="16">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Fenestra-YCX81 · V71.7-r7 (live-filmsim 集成方案)" FontSize="14.5" FontWeight="Bold" />
+                                    <TextBlock Text="支持自定义相机菜单版本号，构建后自动运行独立 verify.py 并导出 FENESTRA/（6 个开源插件文件）"
+                                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Background="{StaticResource NikonGoldSoftBrush}" CornerRadius="999" Padding="8,4">
+                                    <TextBlock Text="含 NFP v0.5.1" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas" />
+                                </Border>
+                            </Grid>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="1. 实时 3D LUT + XM6" FontSize="12.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="照片菜单第 47 行选 .cube，528 KiB L2 加速 + 硬件颗粒/HDF" FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="2. 实况 + C64 + 竖屏" FontSize="12.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="30fps 实况照片、双卡 C64 滤镜槽与 5 套三语 .wlm 插件" FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="11">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="3. 自动导出 FENESTRA/" FontSize="12.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="刷入 .bin 后将输出目录的 FENESTRA/ 拷至卡根目录" FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Fenestra-PIPA12344 Showcase Card -->
                     <Border x:Name="FenestraShowcaseCard" Visibility="Collapsed"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -225,7 +291,7 @@
                         <StackPanel Spacing="12">
                             <Grid>
                                 <StackPanel Spacing="2">
-                                    <TextBlock Text="Fenestra Z8 · cold-retry3 (r10 官方基线)" FontSize="14.5" FontWeight="Bold" />
+                                    <TextBlock Text="Fenestra-PIPA12344 · cold-retry3 (r10 官方基线)" FontSize="14.5" FontWeight="Bold" />
                                     <TextBlock Text="无需选择功能组与版本号，直接应用官方钉值 .fxpatch 并核对产物哈希"
                                                FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>

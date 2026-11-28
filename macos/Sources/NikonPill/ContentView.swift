@@ -154,7 +154,7 @@ struct ContentView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(item == .nfp ? "NikonFirmwarePatch" : "Fenestra Z8")
+                        Text(item.shortTitle)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.primary)
                         Spacer()
@@ -164,7 +164,7 @@ struct ContentView: View {
                                 .foregroundStyle(nikonGold)
                         }
                     }
-                    Text(item == .nfp ? "4 功能组 · 15 种组合 · 原生菜单" : "cold-retry3 r10 · 秒级一键应用")
+                    Text(item.shortMeta)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -275,6 +275,10 @@ struct ContentView: View {
                     Text("\(state.selectedFeatures.count)/\(state.availableFeatures.count) GRP")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.75))
+                } else if state.kind == .fenestraV71 {
+                    Text("V71.7-r7")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.75))
                 } else {
                     Text("WLM BASE")
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
@@ -291,7 +295,7 @@ struct ContentView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer()
-                if state.kind == .nfp {
+                if state.kind.usesCustomIdentity {
                     Text(state.tag.isEmpty ? "--" : state.tag)
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.55))
@@ -337,11 +341,9 @@ struct ContentView: View {
             // Top Context Bar
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.kind == .nfp ? "NikonFirmwarePatch 组合工作台" : "Fenestra Z8 官方基线工作台")
+                    Text(stageTitle)
                         .font(.system(size: 17, weight: .bold))
-                    Text(state.kind == .nfp
-                         ? "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成"
-                         : "一键应用 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256")
+                    Text(stageSubtitle)
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -361,6 +363,9 @@ struct ContentView: View {
 
                     if state.kind == .nfp {
                         nfpFeatureMatrix
+                        nfpIdentityAndOutputCard
+                    } else if state.kind == .fenestraV71 {
+                        fenestraV71ShowcaseCard
                         nfpIdentityAndOutputCard
                     } else {
                         fenestraShowcaseCard
@@ -647,13 +652,66 @@ struct ContentView: View {
         )
     }
 
-    // MARK: - Fenestra Showcase & Output
+    // MARK: - Fenestra-YCX81 (V71.7-r7) & Fenestra-PIPA12344 Showcase
+
+    private var stageTitle: String {
+        switch state.kind {
+        case .nfp: return "NikonFirmwarePatch 组合工作台"
+        case .fenestraV71: return "Fenestra-YCX81 · V71.7-r7 全家桶工作台"
+        case .fenestra: return "Fenestra-PIPA12344 · cold-retry3 基线工作台"
+        }
+    }
+
+    private var stageSubtitle: String {
+        switch state.kind {
+        case .nfp: return "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成"
+        case .fenestraV71: return "集成实时 3D LUT、CEVA-XM6 硬件 DSP、实况照片、C64 与重定位 NFP v0.5.1，自动导出 FENESTRA/ 6 文件"
+        case .fenestra: return "一键应用 PIPA12344 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256"
+        }
+    }
+
+    private var fenestraV71ShowcaseCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Fenestra-YCX81 · V71.7-r7 (live-filmsim 集成方案)")
+                        .font(.system(size: 14.5, weight: .bold))
+                    Text("支持自定义相机菜单版本号，构建后自动运行独立 verify.py 并导出 FENESTRA/（STARTUP-Z8.0 + 5 个 .wlm）")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text("含 NFP v0.5.1")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(nikonGold.opacity(0.20))
+                    .foregroundStyle(.primary)
+                    .clipShape(Capsule())
+            }
+
+            HStack(spacing: 10) {
+                fenestraStep(num: "1", title: "实时 3D LUT + XM6 DSP", detail: "照片菜单第 47 行选 .cube，528 KiB L2 加速 + 硬件颗粒/HDF")
+                fenestraStep(num: "2", title: "实况照片 + C64 + 竖屏", detail: "30fps 实况照片、双卡 C64 滤镜槽与 5 套三语 .wlm 插件")
+                fenestraStep(num: "3", title: "自动导出 FENESTRA/", detail: "刷入 .bin 后将输出的 FENESTRA/ 拷至卡根目录（可选附 ZF_GRAIN.BIN）")
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(nikonGold.opacity(0.45), lineWidth: 1.2)
+        )
+    }
 
     private var fenestraShowcaseCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Fenestra Z8 · cold-retry3 (r10 官方基线)")
+                    Text("Fenestra-PIPA12344 · cold-retry3 (r10 官方基线)")
                         .font(.system(size: 14.5, weight: .bold))
                     Text("无需选择功能组与版本号，直接应用官方钉值 .fxpatch 并核对产物哈希")
                         .font(.system(size: 12))
@@ -957,7 +1015,7 @@ struct ContentView: View {
                     HStack(spacing: 7) {
                         Image(systemName: state.kind == .fenestra ? "bolt.fill" : "hammer.fill")
                             .font(.system(size: 12, weight: .bold))
-                        Text(state.kind == .fenestra ? "应用 Fenestra 补丁" : "构建固件")
+                        Text(state.kind == .fenestra ? "应用 Fenestra-PIPA12344" : (state.kind == .fenestraV71 ? "构建 Fenestra-YCX81" : "构建固件"))
                             .font(.system(size: 13.5, weight: .bold))
                     }
                     .foregroundStyle(state.canBuild ? Color.black : Color.secondary)

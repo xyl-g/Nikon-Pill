@@ -104,19 +104,27 @@ public sealed partial class MainWindow : Window
 
     private void UpdateSchemeVisuals()
     {
-        var isFenestra = _kind == "fenestra";
-        NfpActiveBar.Background = isFenestra ? TransparentBrush : GoldBrush;
-        FenestraActiveBar.Background = isFenestra ? GoldBrush : TransparentBrush;
-        FeaturesCard.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
-        FenestraShowcaseCard.Visibility = isFenestra ? Visibility.Visible : Visibility.Collapsed;
-        VersionFieldPanel.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
-        TagFieldPanel.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
-        StageTitleText.Text = isFenestra ? "Fenestra Z8 官方基线工作台" : "NikonFirmwarePatch 组合工作台";
-        StageSubtitleText.Text = isFenestra
-            ? "一键应用 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256"
-            : "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成";
-        OutputSectionTitle.Text = isFenestra ? "保存位置" : "版本身份与输出";
-        BuildBtn.Content = isFenestra ? "应用 Fenestra 补丁" : "构建固件";
+        var isNfp = _kind == "nfp";
+        var isV71 = _kind == "fenestra-v71";
+        var isPipa = _kind == "fenestra";
+        NfpActiveBar.Background = isNfp ? GoldBrush : TransparentBrush;
+        FenestraV71ActiveBar.Background = isV71 ? GoldBrush : TransparentBrush;
+        FenestraActiveBar.Background = isPipa ? GoldBrush : TransparentBrush;
+        FeaturesCard.Visibility = isNfp ? Visibility.Visible : Visibility.Collapsed;
+        FenestraV71ShowcaseCard.Visibility = isV71 ? Visibility.Visible : Visibility.Collapsed;
+        FenestraShowcaseCard.Visibility = isPipa ? Visibility.Visible : Visibility.Collapsed;
+        VersionFieldPanel.Visibility = isPipa ? Visibility.Collapsed : Visibility.Visible;
+        TagFieldPanel.Visibility = isPipa ? Visibility.Collapsed : Visibility.Visible;
+        StageTitleText.Text = isNfp
+            ? "NikonFirmwarePatch 组合工作台"
+            : (isV71 ? "Fenestra-YCX81 · V71.7-r7 全家桶工作台" : "Fenestra-PIPA12344 · cold-retry3 基线工作台");
+        StageSubtitleText.Text = isNfp
+            ? "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成"
+            : (isV71
+                ? "集成实时 3D LUT、CEVA-XM6 硬件 DSP、实况照片、C64 与重定位 NFP v0.5.1，自动导出 FENESTRA/ 6 文件"
+                : "一键应用 PIPA12344 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256");
+        OutputSectionTitle.Text = isPipa ? "保存位置" : "版本身份与输出";
+        BuildBtn.Content = isPipa ? "应用 Fenestra-PIPA12344" : (isV71 ? "构建 Fenestra-YCX81" : "构建固件");
     }
 
     private void RebuildFeatureCards()
@@ -191,6 +199,7 @@ public sealed partial class MainWindow : Window
     }
 
     private void NfpSchemeBtn_Click(object sender, RoutedEventArgs e) => SwitchKind("nfp");
+    private void FenestraV71SchemeBtn_Click(object sender, RoutedEventArgs e) => SwitchKind("fenestra-v71");
     private void FenestraSchemeBtn_Click(object sender, RoutedEventArgs e) => SwitchKind("fenestra");
 
     private void SwitchKind(string next)
@@ -332,7 +341,9 @@ public sealed partial class MainWindow : Window
         var kind = _kind;
         var root = _toolkit.Root;
         var fw = _firmwarePath;
-        var features = _availableFeatures.Where(f => _selectedFeatures.Contains(f)).ToList();
+        var features = kind == "fenestra-v71"
+            ? new List<string> { "live-filmsim" }
+            : (kind == "fenestra" ? new List<string>() : _availableFeatures.Where(f => _selectedFeatures.Contains(f)).ToList());
         var ver = VersionBox.Text.Trim();
         var tag = TagBox.Text.Trim();
         var outDir = OutputDirBox.Text.Trim();
@@ -438,7 +449,9 @@ public sealed partial class MainWindow : Window
 
     private void UpdateUiState()
     {
-        var isFenestra = _kind == "fenestra";
+        var isPipa = _kind == "fenestra";
+        var isV71 = _kind == "fenestra-v71";
+        var isNfp = _kind == "nfp";
         var verText = VersionBox.Text.Trim();
         var tagText = TagBox.Text.Trim();
         var id = RustBridge.ValidateIdentity(verText, tagText);
@@ -446,20 +459,20 @@ public sealed partial class MainWindow : Window
         FeatureCountText.Text = $"已选 {_selectedFeatures.Count} / {_availableFeatures.Count}";
 
         // Update Z8 Top-LCD readout
-        LcdVersionText.Text = isFenestra ? "C 03.11" : (id.VersionOk ? $"C {verText}" : "C --.--");
-        LcdGroupText.Text = isFenestra ? "WLM BASE" : $"{_selectedFeatures.Count}/{_availableFeatures.Count} GRP";
-        LcdFileText.Text = isFenestra
+        LcdVersionText.Text = isPipa ? "C 03.11" : (id.VersionOk ? $"C {verText}" : "C --.--");
+        LcdGroupText.Text = isPipa ? "WLM BASE" : (isV71 ? "V71.7-r7" : $"{_selectedFeatures.Count}/{_availableFeatures.Count} GRP");
+        LcdFileText.Text = isPipa
             ? "Z_8_0311-cold-retry3.bin"
             : (!string.IsNullOrEmpty(id.OutputFilename) ? id.OutputFilename : "Z_8_NNNN.bin");
-        LcdTagText.Text = isFenestra ? "" : (string.IsNullOrEmpty(tagText) ? "--" : tagText);
+        LcdTagText.Text = isPipa ? "" : (string.IsNullOrEmpty(tagText) ? "--" : tagText);
 
         var outText = OutputDirBox.Text.Trim();
         if (string.IsNullOrEmpty(outText))
             OutputPreviewText.Text = "输出预览：尚未选择目录";
-        else if (isFenestra)
+        else if (isPipa)
             OutputPreviewText.Text = $"输出预览：{Path.Combine(outText, "Z_8_0311-cold-retry3.bin")}";
         else if (id.VersionOk && !string.IsNullOrEmpty(id.OutputFilename))
-            OutputPreviewText.Text = $"输出预览：{outText}\\v{verText}-{tagText}_<时间戳>\\{id.OutputFilename}";
+            OutputPreviewText.Text = $"输出预览：{outText}\\v{verText}-{tagText}_<时间戳>\\{id.OutputFilename}" + (isV71 ? " + FENESTRA/ (6 文件)" : "");
         else
             OutputPreviewText.Text = "输出预览：填写有效版本号（NN.NN）后显示";
 
@@ -469,9 +482,9 @@ public sealed partial class MainWindow : Window
         else if (_isChecking) reasons.Add("正在校验固件…");
         else if (!_checkPassed) reasons.Add("固件校验未通过");
 
-        if (!isFenestra)
+        if (isNfp && _selectedFeatures.Count == 0) reasons.Add("至少选择 1 个功能组");
+        if (!isPipa)
         {
-            if (_selectedFeatures.Count == 0) reasons.Add("至少选择 1 个功能组");
             if (!id.VersionOk) reasons.Add("版本号需为 NN.NN");
             if (!id.TagOk) reasons.Add("tag 需为小写字母+数字");
         }

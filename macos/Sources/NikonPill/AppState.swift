@@ -3,30 +3,38 @@ import Foundation
 import SwiftUI
 
 enum ToolkitKind: String, CaseIterable, Identifiable {
-    case nfp
-    case fenestra
+    case nfp = "nfp"
+    case fenestraV71 = "fenestra-v71"
+    case fenestra = "fenestra"
 
     var id: String { rawValue }
+
+    var shortTitle: String {
+        switch self {
+        case .nfp: return "NikonFirmwarePatch"
+        case .fenestraV71: return "Fenestra-YCX81"
+        case .fenestra: return "Fenestra-PIPA12344"
+        }
+    }
+
+    var shortMeta: String {
+        switch self {
+        case .nfp: return "4 功能组 · 15 种组合 · 原生菜单"
+        case .fenestraV71: return "V71.7-r7 · 3D LUT · XM6 · 实况"
+        case .fenestra: return "cold-retry3 r10 · Z8Mouldes"
+        }
+    }
 
     var title: String {
         switch self {
         case .nfp: return "NikonFirmwarePatch"
-        case .fenestra: return "Fenestra Z8 (cold-retry3)"
+        case .fenestraV71: return "Fenestra-YCX81 (V71.7-r7)"
+        case .fenestra: return "Fenestra-PIPA12344 (cold-retry3)"
         }
     }
 
-    var badge: String {
-        switch self {
-        case .nfp: return "15 种组合 · 原生菜单"
-        case .fenestra: return "r10 基线 · 秒级应用"
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .nfp: return "四功能组任意组合，自定义相机菜单版本号，构建含独立字节级校验"
-        case .fenestra: return "官方 cold-retry3 基线一键应用，机内经 Z8Mouldes 模块菜单加载 .wlm 插件"
-        }
+    var usesCustomIdentity: Bool {
+        self == .nfp || self == .fenestraV71
     }
 }
 
@@ -80,6 +88,12 @@ struct FeatureMeta: Identifiable, Hashable {
                 id: key, title: "拍照工具",
                 subtitle: "RAW 预拍 C15/C30 与机内像素偏移合成",
                 icon: "camera.fill", tags: ["RAW 预拍", "像素位移"]
+            )
+        case "live-filmsim":
+            return FeatureMeta(
+                id: key, title: "实况 / 胶片 / 3D LUT (V71.7-r7)",
+                subtitle: "实时 3D LUT 预览、CEVA-XM6 硬件 DSP 颗粒与 HDF、30fps 实况照片、C64 滤镜槽与竖屏录像（内含重定位 NFP v0.5.1）",
+                icon: "sparkles", tags: ["3D LUT", "XM6 DSP", "实况", "含 NFP v0.5.1"]
             )
         default:
             return FeatureMeta(
@@ -203,7 +217,8 @@ final class AppState: ObservableObject {
         guard check.version_ok, let fname = check.output_filename, !fname.isEmpty else {
             return "填写有效版本号（NN.NN）后预览输出路径"
         }
-        return "\(base)/v\(v)-\(t.isEmpty ? "p0" : t)_<时间戳>/\(fname) + manifest.json + SHA256SUMS.txt"
+        let extra = kind == .fenestraV71 ? " + FENESTRA/ (6 文件)" : ""
+        return "\(base)/v\(v)-\(t.isEmpty ? "p0" : t)_<时间戳>/\(fname)\(extra) + manifest.json"
     }
 
     var blockingReasons: [String] {
@@ -218,10 +233,10 @@ final class AppState: ObservableObject {
         } else if !checkPassed {
             reasons.append("固件校验未通过")
         }
-        if kind == .nfp {
-            if selectedFeatures.isEmpty {
-                reasons.append("至少选择 1 个功能组")
-            }
+        if kind == .nfp && selectedFeatures.isEmpty {
+            reasons.append("至少选择 1 个功能组")
+        }
+        if kind.usesCustomIdentity {
             let id = identityCheck
             if !id.version_ok {
                 reasons.append("版本号需为 NN.NN")
@@ -410,7 +425,13 @@ final class AppState: ObservableObject {
         outcome = nil
         let currentKind = kind.rawValue
         let fw = firmwarePath
-        let orderedFeatures = availableFeatures.filter { selectedFeatures.contains($0) }
+        let orderedFeatures: [String] = {
+            switch kind {
+            case .fenestraV71: return ["live-filmsim"]
+            case .fenestra: return []
+            case .nfp: return availableFeatures.filter { selectedFeatures.contains($0) }
+            }
+        }()
         let ver = version.trimmingCharacters(in: .whitespacesAndNewlines)
         let tg = tag.trimmingCharacters(in: .whitespacesAndNewlines)
         let outBase = outputDir.trimmingCharacters(in: .whitespacesAndNewlines)

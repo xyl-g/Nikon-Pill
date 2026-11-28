@@ -486,10 +486,13 @@ where
             }
         }
     } else {
-        // NFP build + automatic independent verify.py
+        // NFP & Fenestra V71.7-r7 build + automatic independent verify.py
         let version = req.get_str("version").unwrap_or("").trim();
         let tag = req.get_str("tag").unwrap_or("p0").trim();
-        let features = req.get_string_vec("features");
+        let mut features = req.get_string_vec("features");
+        if kind == "fenestra-v71" && features.is_empty() {
+            features.push("live-filmsim".to_string());
+        }
 
         if !is_valid_version(version) {
             return build_error("版本号格式无效，需为 NN.NN", false);
@@ -563,7 +566,7 @@ where
                 log(LOG_INFO, "开始运行上游 verify.py 独立字节级校验…");
 
                 let verify_req = json::obj(vec![
-                    ("kind", JsonValue::String("nfp".into())),
+                    ("kind", JsonValue::String(kind.to_string())),
                     (
                         "toolkit_root",
                         JsonValue::String(toolkit_root.to_string_lossy().into_owned()),

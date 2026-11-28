@@ -139,7 +139,11 @@ pub fn detect_toolkit(
     explicit_root: Option<&str>,
     resources_dir: Option<&str>,
 ) -> Result<ToolkitInfo, String> {
-    let bundled_sub = if kind == "fenestra" { "fenestra" } else { "nfp" };
+    let bundled_sub = match kind {
+        "fenestra" => "fenestra",
+        "fenestra-v71" => "fenestra-v71",
+        _ => "nfp",
+    };
     let bundled_path = resources_dir
         .filter(|s| !s.is_empty())
         .map(|d| PathBuf::from(d).join(bundled_sub))
@@ -154,30 +158,44 @@ pub fn detect_toolkit(
         if let Some(dev) = find_dev_vendor(kind) {
             (dev, false)
         } else {
-            return Err(if kind == "fenestra" {
-                "未找到 Fenestra 工具包目录".to_string()
-            } else {
-                "未找到 NikonFirmwarePatch 工具包目录".to_string()
+            return Err(match kind {
+                "fenestra" => "未找到 Fenestra (cold-retry3) 工具包目录".to_string(),
+                "fenestra-v71" => "未找到 Fenestra V71.7-r7 工具包目录".to_string(),
+                _ => "未找到 NikonFirmwarePatch 工具包目录".to_string(),
             });
         }
     };
 
-    if kind == "fenestra" {
-        detect_fenestra(&root, is_bundled)
-    } else {
-        detect_nfp(&root, is_bundled)
+    match kind {
+        "fenestra" => detect_fenestra(&root, is_bundled),
+        "fenestra-v71" => detect_nfp_like(&root, is_bundled, "fenestra-v71"),
+        _ => detect_nfp_like(&root, is_bundled, "nfp"),
     }
 }
 
 fn find_dev_vendor(kind: &str) -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(cwd) = std::env::current_dir() {
-        if kind == "fenestra" {
-            candidates.push(cwd.join("vendor").join("fenestra-z8"));
-        } else {
-            candidates.push(cwd.join("vendor").join("nfp"));
-            candidates.push(cwd.join("vendor").join("NikonFirmwarePatch-v0.5.1"));
-            candidates.push(cwd.join("vendor").join("NikonFirmwarePatch-v0.5.0"));
+        match kind {
+            "fenestra" => {
+                candidates.push(cwd.join("vendor").join("fenestra-z8"));
+            }
+            "fenestra-v71" => {
+                candidates.push(cwd.join("vendor").join("fenestra-v71"));
+                candidates.push(cwd.join("vendor").join("NikonFirmwarePatch-v71.7-r7"));
+                candidates.push(
+                    cwd.join("vendor")
+                        .join("fenestra-ycx81")
+                        .join("research")
+                        .join("z8-live")
+                        .join("nfp-builder"),
+                );
+            }
+            _ => {
+                candidates.push(cwd.join("vendor").join("nfp"));
+                candidates.push(cwd.join("vendor").join("NikonFirmwarePatch-v0.5.1"));
+                candidates.push(cwd.join("vendor").join("NikonFirmwarePatch-v0.5.0"));
+            }
         }
     }
     let marker = if kind == "fenestra" {
@@ -188,7 +206,7 @@ fn find_dev_vendor(kind: &str) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.join(marker).is_file())
 }
 
-fn detect_nfp(root: &Path, is_bundled: bool) -> Result<ToolkitInfo, String> {
+fn detect_nfp_like(root: &Path, is_bundled: bool, kind_label: &str) -> Result<ToolkitInfo, String> {
     let required = [
         root.join("patch.py"),
         root.join("verify.py"),
@@ -201,7 +219,7 @@ fn detect_nfp(root: &Path, is_bundled: bool) -> Result<ToolkitInfo, String> {
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            return Err(format!("NFP 工具包不完整：缺少 {}", name));
+            return Err(format!("工具包不完整：缺少 {}", name));
         }
     }
 
@@ -235,7 +253,9 @@ fn detect_nfp(root: &Path, is_bundled: bool) -> Result<ToolkitInfo, String> {
     let expected_input_sha = read_nfp_expected_input_sha(root);
     let mut notes = Vec::new();
     let (mode, ready) = if is_bundled {
-        notes.push(if prebuilt_count > 0 {
+        notes.push(if kind_label == "fenestra-v71" {
+            "内置 Fenestra V71.7-r7 工具包（含 5 套 .wlm 与重定位 NFP v0.5.1）".to_string()
+        } else if prebuilt_count > 0 {
             format!("内置官方 Release 工具包（{} 个预编译补丁单元）", prebuilt_count)
         } else {
             "内置完整工具包（预编译单元随应用分发）".to_string()
@@ -253,7 +273,7 @@ fn detect_nfp(root: &Path, is_bundled: bool) -> Result<ToolkitInfo, String> {
     };
 
     Ok(ToolkitInfo {
-        kind: "nfp".to_string(),
+        kind: kind_label.to_string(),
         root: root.to_path_buf(),
         features,
         mode,

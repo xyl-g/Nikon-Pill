@@ -1,0 +1,19 @@
+<Application
+    x:Class="NikonPill.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <SolidColorBrush x:Key="NikonGoldBrush" Color="#F2B814" />
+            <SolidColorBrush x:Key="NikonGoldSoftBrush" Color="#2EE8B418" />
+            <SolidColorBrush x:Key="OkGreenBrush" Color="#16A34A" />
+            <SolidColorBrush x:Key="OkGreenSoftBrush" Color="#1E16A34A" />
+            <SolidColorBrush x:Key="WarnAmberBrush" Color="#C7730A" />
+            <SolidColorBrush x:Key="ErrRedBrush" Color="#DC2626" />
+            <SolidColorBrush x:Key="ErrRedSoftBrush" Color="#18DC2626" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

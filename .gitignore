@@ -9,4 +9,9 @@ __pycache__/
 .DS_Store
 _nfp_stage/
 _fenestra_stage/
-_nfp_stage/
+
+# Rust & Native builds
+core/target/
+macos/.build/
+windows/bin/
+windows/obj/

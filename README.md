@@ -1,122 +1,78 @@
 # 💊 Nikon Pill
 
-**Nikon Z8 · C 3.11 固件补丁图形构建器** —— 一份原厂固件，两套补丁方案二选一：
+**Nikon Z8 · C 3.11 固件补丁原生桌面构建器** —— 一份原厂固件，两套官方补丁方案二选一：
 
 | 方案 | 来源 | 特点 |
 |---|---|---|
-| **NikonFirmwarePatch** | [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.0 | 四功能组任意组合（15 种）、自定版本号（相机菜单显示）、构建含独立字节级校验 |
+| **NikonFirmwarePatch** | [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.0 / v0.5.1 | 四功能组任意组合（15 种）、自定版本号（相机菜单显示）、构建含独立字节级校验 |
 | **Fenestra Z8 (cold-retry3)** | [PIPA12344/Fenestra-Z8-C311-source](https://github.com/PIPA12344/Fenestra-Z8-C311-source) r10 | 官方基线一键应用（秒级），机内经 **Z8Mouldes** 模块菜单使用，功能经 `.wlm` 插件扩展 |
 
-两套工具包在打包时**全部内置**（构建脚本自动从各自上游下载并做 SHA-256 校验），最终用户**无需安装 Python、无需编译器、无需下载任何工具**。当前版本 **0.2.6**，变更史见 [CHANGELOG.md](CHANGELOG.md)。
+自 **v0.4.0** 起，Nikon Pill 已从 PySide6 + PyInstaller 重构为 **原生桌面 + Rust 共享核心** 架构：
 
-![Nikon Pill 主界面 — NFP 方案全选四组构建完成并通过独立校验](docs/screenshot-main.png)
+- **Rust 共享核心 (`core/`)**：零外部 crate 依赖（纯 `std`），通过 C ABI (`core/include/nikon_pill_core.h`) 暴露给双端原生 UI，统一负责工具包探测、流式 SHA-256 校验、版本身份校验、可取消的进程树调度与日志流过滤。
+- **macOS 原生桌面 (`macos/`)**：纯 **SwiftUI**（macOS 13+），静态链接 `libnikon_pill_core.a`（主程序仅 ~1.9 MB，零 Qt / 零 PyInstaller），原生深浅色适配、矢量 💊 图标与 `.icns` 生成、拖拽固件区、步骤流卡片、相机显示预览与底部毛玻璃操作栏。
+- **Windows 原生桌面 (`windows/`)**：纯 **WinUI 3**（.NET 8 + Windows App SDK 1.6），通过 P/Invoke 调用 `nikon_pill_core.dll`，采用 Mica 材质与 Fluent Design。
+- **为何保留内置上游发布包与独立运行时**：经核查，[NFP Releases](https://github.com/XinmiaoZhao/NikonFirmwarePatch/blob/main/docs/releases.md) 发布的是 Python CLI 工具包（`patch.py` / `verify.py` + 预编译单元 + `capstone`，其 Mac app 仅限 Apple Silicon GUI），Fenestra r10 发布的是 `cold-retry3.fxpatch` + Python `patcher.py`。为确保与上游审阅配方 100% 字节级一致且不魔改固件补丁逻辑，构建打包时直接内置上游发布资产与独立免安装 Python 运行时（最终用户无需安装 Python 或编译器）。
 
-## ✨ 特性
+## 目录结构
 
-**两方案共有**
+```text
+core/
+  Cargo.toml                 # 零外部依赖 Rust 核心库 (staticlib + cdylib)
+  include/nikon_pill_core.h  # SwiftUI 与 WinUI 3 共用的 C ABI 头文件
+  src/
+    lib.rs                   # extern "C" 导出层
+    sha256.rs                # 纯标准库 FIPS 180-4 流式 SHA-256
+    json.rs                  # 纯标准库 JSON 解析与序列化
+    toolkit.rs               # NFP/Fenestra 工具包探测、FEATURES 解析与运行时定位
+    runner.rs                # 可取消进程树调度、日志过滤、构建与自动独立校验
+macos/
+  Package.swift              # SwiftUI 可执行包（静态链接 libnikon_pill_core.a）
+  Info.plist.template        # .app Bundle 清单模板
+  scripts/make_icon.swift    # 纯 Swift CoreGraphics 矢量生成 AppIcon.icns
+  Sources/
+    CNikonPillCore/          # C 模块桥接 (module.modulemap + shim.h)
+    NikonPill/               # SwiftUI 视图、AppState、RustBridge、PillLogoView
+windows/
+  NikonPill.csproj           # WinUI 3 (.NET 8 + Windows App SDK) 项目
+  App.xaml / App.xaml.cs     # Fluent 主题与色板
+  MainWindow.xaml(.cs)       # Mica 背景、拖拽固件、功能卡片、日志与结果卡
+  Services/RustBridge.cs     # nikon_pill_core.dll P/Invoke 封装
+```
 
-- **校验前置** — 选择固件后自动核对官方 SHA-256（`d67413c2…`）；不匹配时就地展开红色详情面板（期望/实际哈希 + 修复建议），阻止无效构建
-- **结构化日志** — 等宽字体、级别着色（info/warn/err/ok），引擎输出的 JSON 噪音已过滤
-- **方案切换自动重校验** — 切换构建方案时对已选固件自动重新校验，按钮状态实时刷新
+## 快速构建
 
-**仅 NikonFirmwarePatch 方案**
+### macOS（SwiftUI + Rust）
 
-- **功能组卡片（动态）** — 卡片由工具包实际功能组生成，上游重组组名（v0.4→v0.5）时自动跟随；点卡片切换选中态
-- **新能力随 v0.5.0** — N-RAW 3:2 独立录像格式（4.1K 120p）、SDR HEIF 静态照片、照片画幅 4:3 / 2.39:1 / 65:24 (XPan)
-- **版本号即菜单版本** — 公开版本 `NN.NN` 直接写入相机菜单显示的固件版本，实时预览「相机将显示 C xx.xx」
-- **时间戳输出** — 输出位置可选已存在的文件夹；每次构建自动创建 `v{版本}-{tag}_{时间戳}/` 子目录，永不覆盖历史产物
-- **构建后自动独立校验** — 构建完成后自动运行上游 `verify.py` 字节级比对（PASS 才算成功），支持随时「重新校验」
+环境要求：Rust 工具链（`cargo`）、Swift 5.9+（Xcode 或 Command Line Tools）。
 
-**仅 Fenestra 方案**
+```zsh
+# 1. 编译并测试 Rust 核心库
+cargo test --manifest-path core/Cargo.toml
+MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release --manifest-path core/Cargo.toml
 
-- **零选择一键应用** — 功能与版本由官方 `cold-retry3.fxpatch` 决定，界面自动折叠不需要的区块
-- **结果哈希钉值比对** — 产物 SHA-256 与官方 r10 基线（`0a9cdd07…`）自动比对，一致即 PASS
-- **极轻引擎** — 仅需上游 2 个纯标准库文件（`patcher.py` + `host/cipher_patch.py`，共 ~350 KB）
+# 2. 编译 macOS SwiftUI 应用
+swift build -c release --package-path macos
 
-![校验失败时的就地错误面板](docs/screenshot-error.png)
+# 3. 生成原生矢量 .icns 图标
+swift macos/scripts/make_icon.swift build/AppIcon.icns
+```
 
-## 📦 下载使用（最终用户）
+打包 `.app` 时将 `macos/.build/release/NikonPill`、`build/AppIcon.icns`、`macos/Info.plist.template` 以及上游 `nfp/`、`fenestra/`、独立 Python 运行时放入 `Nikon Pill.app/Contents/Resources/` 即可。
 
-到 [Releases](https://github.com/xyl-g/Nikon-Pill/releases) 下载对应平台产物：
+### Windows（WinUI 3 + Rust）
 
-| 平台 | 文件 | 安装 |
-|---|---|---|
-| macOS | `NikonPill-<版本>-macOS.dmg` | 打开 → 拖入 Applications → 首次**右键 → 打开**（ad-hoc 签名，Gatekeeper 询问一次） |
-| Windows | `NikonPill-<版本>-Windows.exe` | 双击运行（SmartScreen 首次同样询问） |
+环境要求：Rust 工具链（`cargo`）、.NET 8 SDK（Windows 10/11）。
 
-应用内流程：
+```powershell
+cargo build --release --manifest-path core\Cargo.toml
+dotnet publish windows\NikonPill.csproj -c Release -r win-x64 --self-contained true -o dist\NikonPill-Windows-x64
+```
 
-1. **构建方案** — 两张方案卡二选一（NFP 组合构建 / Fenestra 基线应用）
-2. **固件文件** — 选择 Nikon 官方 `Z_8_0311.bin`（或直接拖入窗口），自动校验
-3. **按方案分支**：
-   - *NikonFirmwarePatch*：点功能组卡片组合（视频录制 / Log 色彩 / 静态拍照 / RAW 预拍，随上游版本自动跟随），填公开版本（相机将显示）与内部 tag
-   - *Fenestra*：功能与版本由 `cold-retry3.fxpatch` 决定，无需选择；产物 `Z_8_0311-cold-retry3.bin`
-4. **输出位置** — 任意文件夹（可已存在）；NFP 自动建时间戳子目录，Fenestra 直接产出单文件
-5. **构建固件** — 后台运行；NFP 用时 1–3 分钟，Fenestra 数秒。完成后自动校验：
-   - NFP：独立字节级比对（PASS 才算成功），支持「重新校验」
-   - Fenestra：结果 SHA-256 与官方 r10 基线（`0a9cdd07…`）比对，一致即 PASS
+打包时将上游 `nfp/`、`fenestra/`、独立 Python 运行时以及 `core\target\release\nikon_pill_core.dll` 复制到发布目录同级即可。
 
-> 版本规则 `NN.NN`、tag `小写字母+数字`（仅 NFP 方案）；`00.xx` 为上游保留，实机请避开。
-> 不同功能组合建议用不同版本身份，便于机内区分。
-
-### 刷机与机内使用
+## 刷机与免责声明
 
 - **NFP 产物**：将 `Z_8_NNNN.bin` 拷到存储卡根目录，按尼康官方固件更新流程操作；功能直接出现在原生菜单。
-- **Fenestra 产物**：先将 `Z_8_0311-cold-retry3.bin` 改名为 `Z_8_0311.bin` 刷入作为基线固件；再从 [Fenestra Release r10](https://github.com/PIPA12344/Fenestra-Z8-C311-source/releases/tag/wlm-2026.11.10-r10) 下载 `FENESTRA/` 文件夹（含 7 个 `.wlm` 插件：framing / prores / h265 / log_colour / photo_tools / card_wav / portrait_video）放到**启动卡**根目录，冷启动后机内出现 **Z8Mouldes** 菜单。
-
-## 🔧 从源码运行（开发者）
-
-要求：Python ≥ 3.10（本机无需 clang——推荐工具包走预编译模式）。
-
-```sh
-git clone https://github.com/xyl-g/Nikon-Pill.git
-cd Nikon-Pill
-python3 -m venv .venv && .venv/bin/pip install PySide6 capstone==5.0.7   # Windows: py -m venv .venv
-./.venv/bin/python backend.py --toolkit ~/git/NikonFirmwarePatch-toolkit-v0.5.0   # 自测（--kind fenestra 可测另一套）
-./.venv/bin/python main.py                                             # 启动 GUI
-```
-
-源码态没有内置工具包，界面上会出现「工具包…」按钮，指向任一工具包目录：
-
-| 工具来源 | 获取方式 | 构建模式 |
-|---|---|---|
-| **NFP 完整 Release 工具包**（推荐） | 从 [NFP Releases](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.0) 下载 `NikonFirmwarePatch-v0.5.0-toolkit.zip`（SHA-256 `f88181d6…`），按其 `SHA256SUMS.txt` 核对后解压 | 预编译（无需编译器） |
-| NFP Git 克隆 | `git clone https://github.com/XinmiaoZhao/NikonFirmwarePatch` | 源码编译（**需要 clang**，且编译器版本须与上游审阅配方一致——上游锁定 Apple clang 21.0.0 字节；CLT 自动升级会导致 `Compiled symbols differ` 失败） |
-| **Fenestra**（推荐直接下载） | 无需手动准备：构建脚本会自动获取；手动放置时只需 `patcher.py` + `host/cipher_patch.py` + `cold-retry3.fxpatch` 三个文件放在同一目录 | 纯标准库，任意平台 |
-
-官方原厂固件 `Z_8_0311.bin` 须自行从 Nikon 下载（SHA-256 `d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96`），见 [NFP README 的下载指引](https://github.com/XinmiaoZhao/NikonFirmwarePatch#获取原厂固件)。
-
-## 🛠 打包 DMG / EXE
-
-构建脚本会**自动 vendor 两套工具包**（首次运行时下载并做 SHA-256 校验，存入 `vendor/`；可用环境变量 `NFP_VENDOR_DIR` / `FENESTRA_VENDOR_DIR` 指向本地已有副本），自动生成 💊 图标，再调用 PyInstaller：
-
-```sh
-# macOS → dist/Nikon Pill.app + dist/NikonPill-<版本>-macOS.dmg
-zsh build-macos.sh
-
-# Windows → dist/NikonPill-<版本>-Windows.exe（one-file，无控制台窗口）
-build-windows.bat
-```
-
-产物版本号自动取自 git tag（`v0.2.6` → `NikonPill-0.2.6-*`；无 tag 时回退 `0.0.0-dev`）。
-或直接用 GitHub Actions：推 `v*` tag 自动构建双平台并发布 Release。
-
-### 打包原理
-
-- PyInstaller（`console=False`）打包 GUI；两套工具包作为数据放入 `nfp/` 与 `fenestra/`（vendor 时即裁掉引擎不读的 `luts/ docs/ emulation/ linux/ tests/` 等）；
-- 引擎不单独打包：冻结应用**重入自身**（`--nfp-engine-patch` / `--nfp-engine-verify` / `--nfp-engine-fenestra`），以 `runpy` 执行内置引擎脚本（multiprocessing 自启动同款模式）——最终用户无需 Python 与编译器；
-- Qt 裁剪：spec 里按目标路径过滤 `a.binaries`/`a.datas`，只保留 QtCore/Gui/Widgets（+DBus/Network/OpenGL 硬依赖）与中英翻译，安装包体积减 40%；
-- Windows 子进程取消用 `taskkill /T /F`（杀整棵进程树）+ `CREATE_NO_WINDOW`；
-- 图标由 `make_icon.py` 用 QPainter **手绘胶囊**（不依赖平台 emoji 字体——Segoe UI Emoji 的药丸是粉色的，会与 macOS 不一致）。
-
-## 🧾 与上游的关系
-
-- UI 通过 **subprocess** 调用上游引擎（`patch.py` / `verify.py` / `patcher.py`），不 import、不修改任何上游文件；
-- 固件补丁的全部功劳属于两个上游：
-  - [NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch)（四功能组：开放门 N-RAW、ProRes/H.265 品质、三 Log 色彩、RAW 预拍与像素偏移）
-  - [Fenestra-Z8-C311-source](https://github.com/PIPA12344/Fenestra-Z8-C311-source)（cold-retry3 基线与 Z8Mouldes 模块运行时；其 5/7 WLM 功能亦移植自 NFP）
-- 刷机请将输出 `.bin` 放入存储卡根目录，按尼康官方固件更新流程操作；**本工具只做离线构建，不与相机通信，实验固件风险自担**。
-
-## 许可
-
-遵循上游 NikonFirmwarePatch 与 Fenestra-Z8-C311-source 的许可条款；Nikon、Z8 为 Nikon Corporation 的商标，本项目与 Nikon 官方无关。
+- **Fenestra 产物**：先将 `Z_8_0311-cold-retry3.bin` 改名为 `Z_8_0311.bin` 刷入作为基线固件；再将 Fenestra r10 的 `FENESTRA/` 文件夹放到启动卡根目录，冷启动后机内出现 **Z8Mouldes** 菜单。
+- **本工具只做离线构建，不与相机通信，实验固件风险自担**。Nikon、Z8 为 Nikon Corporation 的商标，本项目与 Nikon 官方无关。

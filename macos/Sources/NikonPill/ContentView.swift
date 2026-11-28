@@ -4,40 +4,25 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject var state: AppState
 
-    private let accentGold = Color(red: 0.95, green: 0.72, blue: 0.08)
-    private let okGreen = Color(red: 0.09, green: 0.64, blue: 0.29)
-    private let errRed = Color(red: 0.86, green: 0.15, blue: 0.15)
-    private let warnAmber = Color(red: 0.78, green: 0.45, blue: 0.04)
+    private let nikonGold = Color(red: 0.96, green: 0.75, blue: 0.09)
+    private let okGreen = Color(red: 0.10, green: 0.68, blue: 0.34)
+    private let errRed = Color(red: 0.88, green: 0.20, blue: 0.20)
+    private let warnAmber = Color(red: 0.85, green: 0.50, blue: 0.06)
+    private let lcdBg = Color(red: 0.09, green: 0.10, blue: 0.12)
+    private let consoleBg = Color(red: 0.08, green: 0.09, blue: 0.11)
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    headerSection
-                    schemeSection
-                    firmwareSection
-                    if state.kind == .nfp {
-                        featuresSection
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                    outputSection
-                    if let outcome = state.outcome {
-                        resultSection(outcome)
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                    }
-                    logSection
-                }
-                .padding(.horizontal, 28)
-                .padding(.top, 20)
-                .padding(.bottom, 28)
-                .frame(maxWidth: 960)
-                .frame(maxWidth: .infinity)
-            }
+        HStack(spacing: 0) {
+            leftSidebar
+                .frame(width: 286)
+                .background(Color(nsColor: .underPageBackgroundColor))
 
             Divider()
-            bottomActionBar
+
+            rightWorkspace
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(nsColor: .windowBackgroundColor))
         }
-        .background(Color(nsColor: .windowBackgroundColor))
         .onDrop(of: [.fileURL], isTargeted: $state.isDropTargeted) { providers in
             handleDrop(providers: providers)
         }
@@ -51,70 +36,373 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Header
+    // MARK: - Left Sidebar (Studio Control Rail)
 
-    private var headerSection: some View {
-        HStack(alignment: .center, spacing: 14) {
-            PillLogoView(size: 46)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
+    private var leftSidebar: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            // Brand Header
+            HStack(spacing: 12) {
+                PillLogoView(size: 40)
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Nikon Pill")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                    Text("Z8 · C 3.11")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(accentGold.opacity(0.18))
-                        .foregroundStyle(Color.primary)
-                        .clipShape(Capsule())
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                    HStack(spacing: 6) {
+                        Text("Z8 · C 3.11")
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(nikonGold.opacity(0.24))
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        Text("Rust Core")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Text("原生离线固件补丁构建器 · Rust 核心引擎")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.top, 4)
+
+            // Scheme Deck
+            VStack(alignment: .leading, spacing: 8) {
+                sidebarLabel("构建方案")
+                ForEach(ToolkitKind.allCases) { item in
+                    schemeTile(item)
+                }
             }
 
-            Spacer()
-
-            headerStatusPill
-
-            if !state.isBundled {
-                Button {
-                    state.pickToolkitDir()
-                } label: {
-                    Label("工具包…", systemImage: "folder")
-                        .font(.system(size: 12.5, weight: .medium))
+            // Firmware Cartridge Slot
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    sidebarLabel("原厂固件")
+                    Spacer()
+                    if !state.firmwarePath.isEmpty {
+                        Button {
+                            state.runCheck()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        .help("重新校验固件")
+                        .disabled(state.isBusy || state.isChecking)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .disabled(state.isBusy)
+                firmwareSlot
+            }
+
+            // Nikon Z8 Top-LCD Live Readout
+            cameraLcdWidget
+
+            Spacer(minLength: 8)
+
+            // Toolkit Status Footer
+            VStack(alignment: .leading, spacing: 6) {
+                if let tk = state.toolkit {
+                    HStack(alignment: .top, spacing: 6) {
+                        Circle()
+                            .fill(tk.ready == true ? okGreen : warnAmber)
+                            .frame(width: 7, height: 7)
+                            .padding(.top, 4)
+                        let note = tk.ok ? ((tk.notes ?? []).first ?? "引擎就绪") : (tk.error ?? "工具包未就绪")
+                        Text(note)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+
+                if !state.isBundled {
+                    Button {
+                        state.pickToolkitDir()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "folder")
+                            Text("切换本地工具包…")
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(state.isBusy)
+                }
+            }
+            .padding(.top, 6)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 18)
+    }
+
+    private func sidebarLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .tracking(0.6)
+    }
+
+    private func schemeTile(_ item: ToolkitKind) -> some View {
+        let selected = (state.kind == item)
+        return Button {
+            state.switchKind(item)
+        } label: {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(selected ? nikonGold : Color.clear)
+                    .frame(width: 3.5, height: 32)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(item == .nfp ? "NikonFirmwarePatch" : "Fenestra Z8")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 13))
+                                .foregroundStyle(nikonGold)
+                        }
+                    }
+                    Text(item == .nfp ? "4 功能组 · 15 种组合 · 原生菜单" : "cold-retry3 r10 · 秒级一键应用")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.vertical, 9)
+            .padding(.leading, 6)
+            .padding(.trailing, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(selected ? Color(nsColor: .controlBackgroundColor) : Color.primary.opacity(0.025))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(selected ? Color.primary.opacity(0.18) : Color.primary.opacity(0.06), lineWidth: 1)
+            )
+            .shadow(color: selected ? .black.opacity(0.06) : .clear, radius: 4, y: 2)
+        }
+        .buttonStyle(.plain)
+        .disabled(state.isBusy)
+    }
+
+    private var firmwareSlot: some View {
+        Button {
+            state.pickFirmware()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(firmwareTint.opacity(0.14))
+                            .frame(width: 34, height: 34)
+                        if state.isChecking {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: firmwareIcon)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(firmwareTint)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        if state.firmwarePath.isEmpty {
+                            Text("点击或拖入固件")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(.primary)
+                            Text("原厂 Z_8_0311.bin")
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(URL(fileURLWithPath: state.firmwarePath).lastPathComponent)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            let mb = Double(state.firmwareSizeBytes) / 1_048_576.0
+                            Text("\(String(format: "%.1f MB", mb)) · \(firmwareStatusShort)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(firmwareTint)
+                        }
+                    }
+                    Spacer()
+                }
+            }
+            .padding(11)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(state.isDropTargeted ? nikonGold.opacity(0.14) : Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(
+                        state.isDropTargeted ? nikonGold : (state.checkError != nil ? errRed.opacity(0.6) : Color.primary.opacity(0.10)),
+                        style: StrokeStyle(lineWidth: state.isDropTargeted ? 1.8 : 1, dash: state.firmwarePath.isEmpty ? [5, 3] : [])
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(state.isBusy)
+    }
+
+    private var cameraLcdWidget: some View {
+        let id = state.identityCheck
+        let verDisplay = state.kind == .fenestra
+            ? "C 03.11"
+            : (id.version_ok ? "C \(state.version.trimmingCharacters(in: .whitespaces))" : "C --.--")
+        let fileDisplay = state.kind == .fenestra
+            ? "Z_8_0311-cold-retry3.bin"
+            : (id.output_filename?.isEmpty == false ? id.output_filename! : "Z_8_NNNN.bin")
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Z8 TOP LCD")
+                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .tracking(1.0)
+                Spacer()
+                Circle()
+                    .fill(state.canBuild ? okGreen : (state.isBusy ? nikonGold : .white.opacity(0.25)))
+                    .frame(width: 6, height: 6)
+            }
+
+            HStack(alignment: .firstTextBaseline) {
+                Text(verDisplay)
+                    .font(.system(size: 24, weight: .bold, design: .monospaced))
+                    .foregroundStyle(state.kind == .fenestra || id.version_ok ? nikonGold : .white.opacity(0.35))
+                Spacer()
+                if state.kind == .nfp {
+                    Text("\(state.selectedFeatures.count)/\(state.availableFeatures.count) GRP")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.75))
+                } else {
+                    Text("WLM BASE")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+            }
+
+            Divider().overlay(.white.opacity(0.10))
+
+            HStack {
+                Text(fileDisplay)
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.62))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                if state.kind == .nfp {
+                    Text(state.tag.isEmpty ? "--" : state.tag)
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
             }
         }
-        .padding(.bottom, 2)
+        .padding(13)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(lcdBg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.white.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private var firmwareIcon: String {
+        if state.firmwarePath.isEmpty { return "arrow.down.doc" }
+        if state.checkError != nil { return "xmark.shield.fill" }
+        if state.checkPassed { return "checkmark.shield.fill" }
+        return "doc.fill"
+    }
+
+    private var firmwareTint: Color {
+        if state.firmwarePath.isEmpty { return .secondary }
+        if state.checkError != nil { return errRed }
+        if state.checkPassed { return okGreen }
+        return .primary
+    }
+
+    private var firmwareStatusShort: String {
+        if state.isChecking { return "校验中…" }
+        if state.checkError != nil { return "校验失败" }
+        if state.checkPassed { return "C \(state.checkIdentity) 通过" }
+        return "待校验"
+    }
+
+    // MARK: - Right Workspace Stage
+
+    private var rightWorkspace: some View {
+        VStack(spacing: 0) {
+            // Top Context Bar
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.kind == .nfp ? "NikonFirmwarePatch 组合工作台" : "Fenestra Z8 官方基线工作台")
+                        .font(.system(size: 17, weight: .bold))
+                    Text(state.kind == .nfp
+                         ? "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成"
+                         : "一键应用 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                topStatusPill
+            }
+            .padding(.horizontal, 26)
+            .padding(.vertical, 16)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let err = state.checkError {
+                        checkErrorBanner(err)
+                    }
+
+                    if state.kind == .nfp {
+                        nfpFeatureMatrix
+                        nfpIdentityAndOutputCard
+                    } else {
+                        fenestraShowcaseCard
+                        fenestraOutputCard
+                    }
+
+                    if let outcome = state.outcome {
+                        resultBanner(outcome)
+                    }
+
+                    consoleDrawer
+                }
+                .padding(.horizontal, 26)
+                .padding(.vertical, 20)
+            }
+
+            Divider()
+            actionDock
+        }
     }
 
     @ViewBuilder
-    private var headerStatusPill: some View {
+    private var topStatusPill: some View {
         if state.isBusy {
-            statusBadge(text: state.isVerifying ? "独立校验中…" : "构建中…", color: warnAmber, icon: "gearshape.2.fill")
+            pillBadge(state.isVerifying ? "独立校验中" : "构建中", color: warnAmber, icon: "gearshape.2.fill")
         } else if state.isChecking {
-            statusBadge(text: "校验固件中…", color: warnAmber, icon: "magnifyingglass")
+            pillBadge("校验固件中", color: warnAmber, icon: "magnifyingglass")
         } else if state.outcome?.passed == true {
-            statusBadge(text: "校验 PASS", color: okGreen, icon: "checkmark.seal.fill")
+            pillBadge("校验 PASS", color: okGreen, icon: "checkmark.seal.fill")
         } else if state.checkPassed {
-            statusBadge(text: "固件已验证", color: okGreen, icon: "checkmark.circle.fill")
-        } else if state.toolkit?.ready == true {
-            statusBadge(text: "引擎就绪", color: .secondary, icon: "cpu")
+            pillBadge("固件已就绪", color: okGreen, icon: "checkmark.circle.fill")
         } else {
-            statusBadge(text: "未就绪", color: errRed, icon: "exclamationmark.triangle.fill")
+            pillBadge("等待原厂固件", color: .secondary, icon: "tray.and.arrow.down")
         }
     }
 
-    private func statusBadge(text: String, color: Color, icon: String) -> some View {
+    private func pillBadge(_ text: String, color: Color, icon: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
             Text(text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11.5, weight: .semibold))
         }
         .foregroundStyle(color)
         .padding(.horizontal, 10)
@@ -123,413 +411,359 @@ struct ContentView: View {
         .clipShape(Capsule())
     }
 
-    // MARK: - Step 01: Scheme
+    // MARK: - Error Banner
 
-    private var schemeSection: some View {
-        SectionCard(step: "01", title: "构建方案", subtitle: "两套官方工具包二选一 · 均基于原厂 Z_8_0311.bin") {
-            HStack(spacing: 12) {
-                ForEach(ToolkitKind.allCases) { item in
-                    let selected = (state.kind == item)
-                    Button {
-                        state.switchKind(item)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.title)
-                                        .font(.system(size: 14.5, weight: .semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(item.badge)
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(selected ? .primary : .secondary)
-                                        .padding(.horizontal, 7)
-                                        .padding(.vertical, 2)
-                                        .background(selected ? accentGold.opacity(0.24) : Color.primary.opacity(0.06))
-                                        .clipShape(Capsule())
-                                }
-                                Spacer()
-                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(selected ? Color.primary : Color.secondary.opacity(0.45))
-                            }
-                            Text(item.subtitle)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(selected ? Color(nsColor: .controlBackgroundColor) : Color.primary.opacity(0.025))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(selected ? Color.primary.opacity(0.85) : Color.primary.opacity(0.10), lineWidth: selected ? 1.6 : 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(state.isBusy)
-                }
+    private func checkErrorBanner(_ err: CheckErrorDetail) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.octagon.fill")
+                    .foregroundStyle(errRed)
+                Text("固件校验失败 · \(err.message)")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(errRed)
+                Spacer()
+                Button("重新校验") { state.runCheck() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(state.isChecking)
             }
+            if !err.expected.isEmpty {
+                hashRow(label: "期望", value: err.expected, note: "Nikon 官方 Z8 C 3.11")
+            }
+            if !err.actual.isEmpty {
+                hashRow(label: "实际", value: err.actual, note: "")
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(errRed.opacity(0.07))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(errRed.opacity(0.28), lineWidth: 1)
+        )
+    }
 
-            if let tk = state.toolkit {
-                HStack(spacing: 6) {
-                    Image(systemName: tk.ready == true ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(tk.ready == true ? okGreen : warnAmber)
-                    let noteText = tk.ok
-                        ? ((tk.notes ?? []).joined(separator: " · "))
-                        : (tk.error ?? "工具包未就绪")
-                    Text(noteText.isEmpty ? "就绪" : noteText)
-                        .font(.system(size: 12))
-                        .foregroundStyle(tk.ready == true ? .secondary : warnAmber)
-                    Spacer()
-                }
-                .padding(.top, 2)
+    private func hashRow(label: String, value: String, note: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 28, alignment: .leading)
+            Text(abbreviateHash(value))
+                .font(.system(size: 11.5, design: .monospaced))
+                .textSelection(.enabled)
+            if !note.isEmpty {
+                Text("(\(note))")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    // MARK: - Step 02: Firmware
+    // MARK: - NFP Feature Matrix
 
-    private var firmwareSection: some View {
-        SectionCard(step: "02", title: "原厂固件", subtitle: "选择或拖入 Nikon 官方 Z_8_0311.bin，自动执行 SHA-256 与容器校验") {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(firmwareIconColor.opacity(0.12))
-                        .frame(width: 44, height: 44)
-                    if state.isChecking {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Image(systemName: firmwareIconName)
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(firmwareIconColor)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    if state.firmwarePath.isEmpty {
-                        Text("拖入 Z_8_0311.bin 或点击右侧选择")
-                            .font(.system(size: 13.5, weight: .semibold))
-                        Text("仅接受官方未修改的 94.5 MB C 3.11 完整固件包")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        HStack(spacing: 8) {
-                            Text(URL(fileURLWithPath: state.firmwarePath).lastPathComponent)
-                                .font(.system(size: 13.5, weight: .semibold))
-                            if state.checkPassed {
-                                Text("C \(state.checkIdentity) · 校验通过")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(okGreen)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(okGreen.opacity(0.12))
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        let mb = Double(state.firmwareSizeBytes) / 1_048_576.0
-                        Text("\(state.firmwarePath) · \(String(format: "%.1f MB", mb))")
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                }
-
+    private var nfpFeatureMatrix: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("补丁功能组")
+                    .font(.system(size: 14, weight: .bold))
+                Text("已选 \(state.selectedFeatures.count) / \(state.availableFeatures.count)")
+                    .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.primary.opacity(0.06))
+                    .clipShape(Capsule())
                 Spacer()
-
-                HStack(spacing: 8) {
-                    Button("选择…") {
-                        state.pickFirmware()
-                    }
-                    .buttonStyle(.bordered)
+                Button("全选") { state.selectAllFeatures(true) }
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 12, weight: .medium))
                     .disabled(state.isBusy)
+                Text("·").foregroundStyle(.tertiary)
+                Button("清空") { state.selectAllFeatures(false) }
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 12, weight: .medium))
+                    .disabled(state.isBusy)
+            }
 
-                    if !state.firmwarePath.isEmpty {
-                        Button {
-                            state.runCheck()
-                        } label: {
-                            Label("重新校验", systemImage: "arrow.clockwise")
+            let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+            LazyVGrid(columns: cols, spacing: 12) {
+                ForEach(state.availableFeatures, id: \.self) { key in
+                    featureCard(key)
+                }
+            }
+        }
+    }
+
+    private func featureCard(_ key: String) -> some View {
+        let meta = FeatureMeta.forKey(key)
+        let selected = state.selectedFeatures.contains(key)
+        return Button {
+            withAnimation(.easeInOut(duration: 0.14)) {
+                state.toggleFeature(key)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(selected ? nikonGold.opacity(0.22) : Color.primary.opacity(0.06))
+                            .frame(width: 32, height: 32)
+                        Image(systemName: meta.icon)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(selected ? .primary : .secondary)
+                    }
+                    Text(meta.title)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 18))
+                        .foregroundStyle(selected ? nikonGold : Color.secondary.opacity(0.35))
+                }
+
+                Text(meta.subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if !meta.tags.isEmpty {
+                    HStack(spacing: 5) {
+                        ForEach(meta.tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(selected ? .primary : .secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2.5)
+                                .background(selected ? nikonGold.opacity(0.14) : Color.primary.opacity(0.05))
+                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         }
-                        .buttonStyle(.bordered)
-                        .disabled(state.isBusy || state.isChecking)
                     }
                 }
             }
             .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(state.isDropTargeted ? accentGold.opacity(0.08) : Color.primary.opacity(0.025))
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(selected ? Color(nsColor: .controlBackgroundColor) : Color.primary.opacity(0.02))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        state.isDropTargeted ? accentGold : (state.checkError != nil ? errRed.opacity(0.55) : Color.primary.opacity(0.10)),
-                        style: StrokeStyle(lineWidth: state.isDropTargeted ? 2 : 1, dash: state.firmwarePath.isEmpty ? [6, 4] : [])
-                    )
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(selected ? nikonGold.opacity(0.85) : Color.primary.opacity(0.08), lineWidth: selected ? 1.5 : 1)
             )
-
-            if let err = state.checkError {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("校验失败 · \(err.message)", systemImage: "exclamationmark.octagon.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(errRed)
-
-                    if !err.expected.isEmpty {
-                        HStack(spacing: 6) {
-                            Text("期望")
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                            Text(abbreviateHash(err.expected))
-                                .font(.system(size: 11.5, design: .monospaced))
-                                .textSelection(.enabled)
-                            Text("（Nikon 官方 Z8 C 3.11）")
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if !err.actual.isEmpty {
-                        HStack(spacing: 6) {
-                            Text("实际")
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                            Text(abbreviateHash(err.actual))
-                                .font(.system(size: 11.5, design: .monospaced))
-                                .textSelection(.enabled)
-                        }
-                    }
-                    Text("文件可能下载不完整、版本非 C 3.11 或已被修改，请重新获取官方原包后点击「重新校验」。")
-                        .font(.system(size: 12))
-                        .foregroundStyle(warnAmber)
-                        .padding(.top, 2)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(errRed.opacity(0.07))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(errRed.opacity(0.25), lineWidth: 1)
-                )
-            }
+            .shadow(color: selected ? .black.opacity(0.05) : .clear, radius: 6, y: 2)
         }
+        .buttonStyle(.plain)
+        .disabled(state.isBusy)
     }
 
-    private var firmwareIconName: String {
-        if state.firmwarePath.isEmpty { return "arrow.down.doc" }
-        if state.checkError != nil { return "xmark.shield.fill" }
-        if state.checkPassed { return "checkmark.shield.fill" }
-        return "doc.fill"
-    }
+    // MARK: - NFP Identity & Output
 
-    private var firmwareIconColor: Color {
-        if state.firmwarePath.isEmpty { return .secondary }
-        if state.checkError != nil { return errRed }
-        if state.checkPassed { return okGreen }
-        return .primary
-    }
+    private var nfpIdentityAndOutputCard: some View {
+        let id = state.identityCheck
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("版本身份与输出")
+                .font(.system(size: 14, weight: .bold))
 
-    // MARK: - Step 03: Feature Groups (NFP)
-
-    private var featuresSection: some View {
-        SectionCard(
-            step: "03",
-            title: "补丁功能组",
-            subtitle: "至少选 1 组 · 动态读取上游功能清单",
-            trailing: {
-                HStack(spacing: 8) {
-                    Text("已选 \(state.selectedFeatures.count) / \(state.availableFeatures.count) 组")
-                        .font(.system(size: 12, weight: .medium))
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("公开版本（写入相机菜单）")
+                        .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.secondary)
-                    Button("全选") { state.selectAllFeatures(true) }
-                        .buttonStyle(.borderless)
-                        .font(.system(size: 12, weight: .medium))
-                        .disabled(state.isBusy)
-                    Text("·").foregroundStyle(.tertiary)
-                    Button("清空") { state.selectAllFeatures(false) }
-                        .buttonStyle(.borderless)
-                        .font(.system(size: 12, weight: .medium))
-                        .disabled(state.isBusy)
-                }
-            }
-        ) {
-            let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(state.availableFeatures, id: \.self) { key in
-                    let meta = FeatureMeta.forKey(key)
-                    let selected = state.selectedFeatures.contains(key)
-                    Button {
-                        state.toggleFeature(key)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Image(systemName: meta.icon)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(selected ? .primary : .secondary)
-                                    .frame(width: 26, height: 26)
-                                    .background(selected ? accentGold.opacity(0.24) : Color.primary.opacity(0.06))
-                                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                Text(meta.title)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 17))
-                                    .foregroundStyle(selected ? Color.primary : Color.secondary.opacity(0.4))
-                            }
-                            Text(meta.subtitle)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if !meta.tags.isEmpty {
-                                HStack(spacing: 5) {
-                                    ForEach(meta.tags, id: \.self) { t in
-                                        Text(t)
-                                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                                            .foregroundStyle(.secondary)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(Color.primary.opacity(0.05))
-                                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                                    }
-                                }
-                            }
+                    HStack(spacing: 8) {
+                        TextField("04.08", text: $state.version)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .frame(width: 96)
+                            .disabled(state.isBusy)
+                        if id.version_ok {
+                            Text("格式正确")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(okGreen)
+                        } else if !state.version.isEmpty {
+                            Text("需为 NN.NN")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(errRed)
                         }
-                        .padding(13)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .background(
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill(selected ? Color(nsColor: .controlBackgroundColor) : Color.primary.opacity(0.02))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .strokeBorder(selected ? Color.primary.opacity(0.8) : Color.primary.opacity(0.10), lineWidth: selected ? 1.5 : 1)
-                        )
                     }
-                    .buttonStyle(.plain)
-                    .disabled(state.isBusy)
                 }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("内部 tag")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        TextField("p0", text: $state.tag)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .frame(width: 72)
+                            .disabled(state.isBusy)
+                        Text(id.tag_ok || state.tag.isEmpty ? "如 p0" : "小写字母+数字")
+                            .font(.system(size: 11))
+                            .foregroundStyle(id.tag_ok || state.tag.isEmpty ? .secondary : errRed)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("输出目录")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        TextField("选择保存目录", text: $state.outputDir)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 12.5))
+                            .disabled(state.isBusy)
+                        Button("更改…") { state.pickOutputDir() }
+                            .buttonStyle(.bordered)
+                            .disabled(state.isBusy)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.turn.down.right")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.tertiary)
+                Text(state.outputPreview)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
         }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
     }
 
-    // MARK: - Step 04: Output & Identity
+    // MARK: - Fenestra Showcase & Output
 
-    private var outputSection: some View {
-        SectionCard(
-            step: state.kind == .nfp ? "04" : "03",
-            title: state.kind == .nfp ? "版本与输出" : "输出位置",
-            subtitle: state.kind == .nfp ? "公开版本号会直接写入相机菜单显示" : "Fenestra 版本由官方 cold-retry3.fxpatch 固定"
-        ) {
-            if state.kind == .nfp {
-                let id = state.identityCheck
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("公开版本（NN.NN）")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                        HStack(spacing: 8) {
-                            TextField("例如 04.08", text: $state.version)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 13.5, design: .monospaced))
-                                .disabled(state.isBusy)
-
-                            if id.version_ok {
-                                HStack(spacing: 5) {
-                                    Circle()
-                                        .fill(okGreen)
-                                        .frame(width: 6, height: 6)
-                                    Text("相机显示 C \(state.version.trimmingCharacters(in: .whitespaces))")
-                                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                                        .foregroundStyle(okGreen)
-                                }
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 5)
-                                .background(okGreen.opacity(0.10))
-                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                            } else if !state.version.isEmpty {
-                                Text("需为 NN.NN")
-                                    .font(.system(size: 11.5, weight: .medium))
-                                    .foregroundStyle(errRed)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("内部 tag（小写字母+数字）")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                        HStack(spacing: 8) {
-                            TextField("p0", text: $state.tag)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 13.5, design: .monospaced))
-                                .frame(width: 90)
-                                .disabled(state.isBusy)
-                            Text(id.tag_ok || state.tag.isEmpty ? "仅记录用，不显示在相机菜单" : "格式如 p0")
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(id.tag_ok || state.tag.isEmpty ? .secondary : errRed)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+    private var fenestraShowcaseCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Fenestra Z8 · cold-retry3 (r10 官方基线)")
+                        .font(.system(size: 14.5, weight: .bold))
+                    Text("无需选择功能组与版本号，直接应用官方钉值 .fxpatch 并核对产物哈希")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
                 }
+                Spacer()
+                Text("0a9cdd07…")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(okGreen.opacity(0.12))
+                    .foregroundStyle(okGreen)
+                    .clipShape(Capsule())
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("保存目录")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    TextField("选择保存目录（构建时自动创建时间戳子目录）", text: $state.outputDir)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 13))
-                        .disabled(state.isBusy)
-                    Button("更改…") {
-                        state.pickOutputDir()
-                    }
+            HStack(spacing: 10) {
+                fenestraStep(num: "1", title: "生成基线固件", detail: "秒级输出 Z_8_0311-cold-retry3.bin")
+                fenestraStep(num: "2", title: "改名刷入相机", detail: "改名 Z_8_0311.bin 拷至存储卡根目录")
+                fenestraStep(num: "3", title: "加载 .wlm 插件", detail: "放入 FENESTRA/ 目录，冷启进入 Z8Mouldes")
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
+    }
+
+    private func fenestraStep(num: String, title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Text(num)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.primary)
+                    .frame(width: 18, height: 18)
+                    .background(nikonGold.opacity(0.24))
+                    .clipShape(Circle())
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+            }
+            Text(detail)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.03))
+        )
+    }
+
+    private var fenestraOutputCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("保存位置")
+                .font(.system(size: 13.5, weight: .bold))
+            HStack(spacing: 8) {
+                TextField("选择保存目录", text: $state.outputDir)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12.5))
+                    .disabled(state.isBusy)
+                Button("更改…") { state.pickOutputDir() }
                     .buttonStyle(.bordered)
                     .disabled(state.isBusy)
-                }
-                Text("输出预览：\(state.outputPreview)")
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
+            Text(state.outputPreview)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
         }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
     }
 
-    // MARK: - Result Card
+    // MARK: - Result Banner
 
-    private func resultSection(_ out: BuildOutcome) -> some View {
-        let color = out.passed ? okGreen : warnAmber
+    private func resultBanner(_ out: BuildOutcome) -> some View {
+        let tint = out.passed ? okGreen : warnAmber
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: out.passed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(color)
+                    .foregroundStyle(tint)
                 Text(out.passed ? "构建完成 · 独立校验 PASS" : "构建完成 · 校验状态：\(out.verifyStatus)")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(color)
+                    .font(.system(size: 14.5, weight: .bold))
+                    .foregroundStyle(tint)
                 Spacer()
                 if state.copiedShaToast {
                     Text("已复制 SHA-256")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(okGreen)
                 }
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                detailRow(label: "输出文件", value: out.outputBin)
-                detailRow(label: "SHA-256", value: out.sha256)
-                detailRow(label: "固件身份", value: "\(out.identity.isEmpty ? "—" : out.identity) · \(out.features.joined(separator: ", "))")
+                resultRow("输出", out.outputBin)
+                resultRow("SHA-256", out.sha256)
+                resultRow("身份", "\(out.identity.isEmpty ? "—" : out.identity) · \(out.features.joined(separator: ", "))")
             }
 
             HStack(spacing: 8) {
@@ -539,7 +773,7 @@ struct ContentView: View {
                     Label("在 Finder 中显示", systemImage: "folder")
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(color)
+                .tint(tint)
 
                 Button {
                     state.copyOutputSha()
@@ -555,28 +789,25 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(state.isBusy)
-
-                Spacer()
             }
-            .padding(.top, 2)
         }
-        .padding(16)
+        .padding(15)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(color.opacity(0.07))
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(tint.opacity(0.08))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(color.opacity(0.32), lineWidth: 1.2)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(tint.opacity(0.32), lineWidth: 1.2)
         )
     }
 
-    private func detailRow(label: String, value: String) -> some View {
+    private func resultRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text(label)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: 52, alignment: .leading)
             Text(value)
                 .font(.system(size: 11.5, design: .monospaced))
                 .textSelection(.enabled)
@@ -584,25 +815,25 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Build Log Console
+    // MARK: - Dark Terminal Console Drawer
 
-    private var logSection: some View {
+    private var consoleDrawer: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(.easeInOut(duration: 0.16)) {
                         state.isLogExpanded.toggle()
                     }
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: state.isLogExpanded ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .bold))
                             .foregroundStyle(.secondary)
-                        Text("构建日志")
-                            .font(.system(size: 13.5, weight: .semibold))
+                        Text("构建终端")
+                            .font(.system(size: 13, weight: .bold))
                         if !state.logs.isEmpty {
                             Text("\(state.logs.count)")
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1)
@@ -616,7 +847,7 @@ struct ContentView: View {
                 Spacer()
 
                 if !state.logs.isEmpty {
-                    Button("复制日志") { state.copyAllLogs() }
+                    Button("复制") { state.copyAllLogs() }
                         .buttonStyle(.borderless)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
@@ -632,40 +863,40 @@ struct ContentView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 4) {
                             if state.logs.isEmpty {
-                                Text("等待选择原厂固件或启动构建…")
-                                    .font(.system(size: 12, design: .monospaced))
-                                    .foregroundStyle(.tertiary)
+                                Text("$ 等待选择原厂固件或启动构建…")
+                                    .font(.system(size: 11.5, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.38))
                                     .padding(10)
                             } else {
                                 ForEach(state.logs) { entry in
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text(entry.level.label)
-                                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                            .foregroundStyle(entry.level.color)
+                                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                            .foregroundStyle(consoleLevelColor(entry.level))
                                             .frame(width: 34, alignment: .leading)
                                         Text(entry.timestamp)
-                                            .font(.system(size: 11, design: .monospaced))
-                                            .foregroundStyle(.tertiary)
+                                            .font(.system(size: 10.5, design: .monospaced))
+                                            .foregroundStyle(.white.opacity(0.35))
                                         Text(entry.message)
                                             .font(.system(size: 11.5, design: .monospaced))
-                                            .foregroundStyle(.primary)
+                                            .foregroundStyle(.white.opacity(0.88))
                                             .textSelection(.enabled)
                                     }
                                     .id(entry.id)
                                 }
                             }
                         }
-                        .padding(10)
+                        .padding(11)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(height: 150)
+                    .frame(height: 138)
                     .background(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(Color(nsColor: .textBackgroundColor))
+                            .fill(consoleBg)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
+                            .strokeBorder(.white.opacity(0.08), lineWidth: 1)
                     )
                     .onChange(of: state.logs.count) { _ in
                         if let last = state.logs.last {
@@ -679,19 +910,27 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Sticky Action Bar
+    private func consoleLevelColor(_ level: LogLevel) -> Color {
+        switch level {
+        case .info: return Color.white.opacity(0.55)
+        case .ok: return Color(red: 0.25, green: 0.85, blue: 0.48)
+        case .warn: return nikonGold
+        case .error: return Color(red: 1.0, green: 0.38, blue: 0.38)
+        }
+    }
 
-    private var bottomActionBar: some View {
+    // MARK: - Bottom Action Dock
+
+    private var actionDock: some View {
         HStack(spacing: 12) {
             if state.isBusy {
-                ProgressView()
-                    .controlSize(.small)
+                ProgressView().controlSize(.small)
                 Text(state.isVerifying ? "正在执行独立字节级校验…" : (state.kind == .fenestra ? "正在应用 Fenestra cold-retry3 补丁…" : "正在构建并校验固件（通常 1–3 分钟）…"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.secondary)
             } else if !state.blockingReasons.isEmpty {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12.5))
+                Image(systemName: "info.circle.fill")
+                    .font(.system(size: 13))
                     .foregroundStyle(warnAmber)
                 Text(state.blockingReasons.joined(separator: " · "))
                     .font(.system(size: 12.5))
@@ -701,7 +940,7 @@ struct ContentView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 13))
                     .foregroundStyle(okGreen)
-                Text("全部条件已就绪，可以开始离线构建")
+                Text("一切就绪，可立即离线构建")
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.secondary)
             }
@@ -709,29 +948,31 @@ struct ContentView: View {
             Spacer()
 
             if state.isBusy {
-                Button("取消") {
-                    state.cancelTask()
-                }
-                .buttonStyle(.bordered)
+                Button("取消构建") { state.cancelTask() }
+                    .buttonStyle(.bordered)
             } else {
                 Button {
                     state.startBuild()
                 } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "hammer.fill")
-                            .font(.system(size: 12.5, weight: .semibold))
-                        Text("构建固件")
-                            .font(.system(size: 13.5, weight: .semibold))
+                    HStack(spacing: 7) {
+                        Image(systemName: state.kind == .fenestra ? "bolt.fill" : "hammer.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text(state.kind == .fenestra ? "应用 Fenestra 补丁" : "构建固件")
+                            .font(.system(size: 13.5, weight: .bold))
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
+                    .foregroundStyle(state.canBuild ? Color.black : Color.secondary)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 9)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(state.canBuild ? nikonGold : Color.primary.opacity(0.08))
+                    )
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.primary)
+                .buttonStyle(.plain)
                 .disabled(!state.canBuild)
             }
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 26)
         .padding(.vertical, 13)
         .background(.ultraThinMaterial)
     }
@@ -759,61 +1000,5 @@ struct ContentView: View {
     private func abbreviateHash(_ h: String) -> String {
         guard h.count > 18 else { return h }
         return "\(h.prefix(10))…\(h.suffix(6))"
-    }
-}
-
-// MARK: - Reusable Section Card
-
-private struct SectionCard<Content: View, Trailing: View>: View {
-    let step: String
-    let title: String
-    let subtitle: String
-    let trailing: () -> Trailing
-    let content: () -> Content
-
-    init(
-        step: String,
-        title: String,
-        subtitle: String,
-        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() },
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.step = step
-        self.title = title
-        self.subtitle = subtitle
-        self.trailing = trailing
-        self.content = content
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(step)
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                Text(title)
-                    .font(.system(size: 15, weight: .bold))
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer()
-                trailing()
-            }
-            content()
-        }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
     }
 }

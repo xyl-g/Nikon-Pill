@@ -12,6 +12,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.UI;
 using WinRT.Interop;
 
 namespace NikonPill;
@@ -35,6 +36,11 @@ public sealed partial class MainWindow : Window
     private string _lastOutputSha = "";
     private string _lastIdentity = "";
     private List<string> _lastFeatures = new();
+
+    private static readonly SolidColorBrush GoldBrush = new(Color.FromArgb(255, 245, 191, 23));
+    private static readonly SolidColorBrush OkBrush = new(Color.FromArgb(255, 26, 173, 87));
+    private static readonly SolidColorBrush TransparentBrush = new(Colors.Transparent);
+    private static readonly SolidColorBrush DimLedBrush = new(Color.FromArgb(64, 255, 255, 255));
 
     private static readonly Dictionary<string, (string Title, string Desc)> FeatureMeta = new()
     {
@@ -63,7 +69,7 @@ public sealed partial class MainWindow : Window
         var hwnd = WindowNative.GetWindowHandle(this);
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
-        appWindow.Resize(new SizeInt32(980, 900));
+        appWindow.Resize(new SizeInt32(1080, 760));
     }
 
     private string ResourcesDir => AppContext.BaseDirectory;
@@ -76,8 +82,8 @@ public sealed partial class MainWindow : Window
 
         if (_toolkit.Ok)
         {
-            var notes = _toolkit.Notes is { Count: > 0 } ? string.Join(" · ", _toolkit.Notes) : "就绪";
-            ToolkitStatusText.Text = (_toolkit.Ready == true ? "✓ " : "⚠ ") + notes;
+            var notes = _toolkit.Notes is { Count: > 0 } ? string.Join(" · ", _toolkit.Notes) : "引擎就绪";
+            ToolkitStatusText.Text = (_toolkit.Ready == true ? "● " : "⚠ ") + notes;
         }
         else
         {
@@ -99,15 +105,18 @@ public sealed partial class MainWindow : Window
     private void UpdateSchemeVisuals()
     {
         var isFenestra = _kind == "fenestra";
-        NfpSchemeBtn.BorderThickness = new Thickness(isFenestra ? 1 : 2);
-        FenestraSchemeBtn.BorderThickness = new Thickness(isFenestra ? 2 : 1);
+        NfpActiveBar.Background = isFenestra ? TransparentBrush : GoldBrush;
+        FenestraActiveBar.Background = isFenestra ? GoldBrush : TransparentBrush;
         FeaturesCard.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
-        VersionFieldsGrid.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
-        OutputStepNumber.Text = isFenestra ? "03" : "04";
-        OutputSectionTitle.Text = isFenestra ? "输出位置" : "版本与输出";
-        OutputSectionSubtitle.Text = isFenestra
-            ? "Fenestra 版本由官方 cold-retry3.fxpatch 固定"
-            : "公开版本号会直接写入相机菜单显示";
+        FenestraShowcaseCard.Visibility = isFenestra ? Visibility.Visible : Visibility.Collapsed;
+        VersionFieldPanel.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
+        TagFieldPanel.Visibility = isFenestra ? Visibility.Collapsed : Visibility.Visible;
+        StageTitleText.Text = isFenestra ? "Fenestra Z8 官方基线工作台" : "NikonFirmwarePatch 组合工作台";
+        StageSubtitleText.Text = isFenestra
+            ? "一键应用 r10 官方 cold-retry3.fxpatch，产物自动比对官方基线 SHA-256"
+            : "自由勾选功能组并指定相机菜单版本号，离线构建与独立字节级校验一体完成";
+        OutputSectionTitle.Text = isFenestra ? "保存位置" : "版本身份与输出";
+        BuildBtn.Content = isFenestra ? "应用 Fenestra 补丁" : "构建固件";
     }
 
     private void RebuildFeatureCards()
@@ -125,8 +134,8 @@ public sealed partial class MainWindow : Window
             var key = _availableFeatures[i];
             var (title, desc) = FeatureMeta.TryGetValue(key, out var m) ? m : (key, "上游功能组");
 
-            var panel = new StackPanel { Spacing = 4 };
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            var panel = new StackPanel { Spacing = 5 };
+            panel.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.Bold });
             panel.Children.Add(new TextBlock
             {
                 Text = desc,
@@ -141,8 +150,8 @@ public sealed partial class MainWindow : Window
                 IsChecked = _selectedFeatures.Contains(key),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(14, 11, 14, 11),
-                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(14, 12, 14, 12),
+                CornerRadius = new CornerRadius(11),
                 Tag = key
             };
             btn.Click += FeatureToggle_Click;
@@ -262,7 +271,7 @@ public sealed partial class MainWindow : Window
         _firmwarePath = path;
         var info = new FileInfo(path);
         FirmwareNameText.Text = info.Name;
-        FirmwareMetaText.Text = $"{path} · {info.Length / 1048576.0:F1} MB";
+        FirmwareMetaText.Text = $"{info.Length / 1048576.0:F1} MB · 校验中…";
         _checkPassed = false;
         CheckErrorBar.IsOpen = false;
         ResultCard.Visibility = Visibility.Collapsed;
@@ -283,6 +292,7 @@ public sealed partial class MainWindow : Window
         var kind = _kind;
         var root = _toolkit.Root;
         var fw = _firmwarePath;
+        var sizeMb = new FileInfo(fw).Length / 1048576.0;
 
         _ = Task.Run(() =>
         {
@@ -295,10 +305,12 @@ public sealed partial class MainWindow : Window
                 {
                     _checkPassed = true;
                     CheckErrorBar.IsOpen = false;
+                    FirmwareMetaText.Text = $"{sizeMb:F1} MB · C {res.Identity ?? "03.11"} 通过";
                 }
                 else
                 {
                     _checkPassed = false;
+                    FirmwareMetaText.Text = $"{sizeMb:F1} MB · 校验失败";
                     CheckErrorBar.Message =
                         $"期望：{Abbrev(res.ExpectedSha256)}（官方 Z8 C 3.11）\n实际：{Abbrev(res.ActualSha256)}\n{res.Error}";
                     CheckErrorBar.IsOpen = true;
@@ -350,7 +362,7 @@ public sealed partial class MainWindow : Window
                         ? "✓ 构建完成 · 独立校验 PASS"
                         : $"构建完成 · 校验状态：{res.VerifyStatus}";
                     ResultDetailText.Text =
-                        $"文件：{_lastOutputBin}\nSHA-256：{_lastOutputSha}\n身份：{_lastIdentity} · 功能：{string.Join(", ", _lastFeatures)}";
+                        $"输出：{_lastOutputBin}\nSHA-256：{_lastOutputSha}\n身份：{_lastIdentity} · 功能：{string.Join(", ", _lastFeatures)}";
                     ResultCard.Visibility = Visibility.Visible;
                 }
                 UpdateUiState();
@@ -427,12 +439,19 @@ public sealed partial class MainWindow : Window
     private void UpdateUiState()
     {
         var isFenestra = _kind == "fenestra";
-        var id = RustBridge.ValidateIdentity(VersionBox.Text.Trim(), TagBox.Text.Trim());
+        var verText = VersionBox.Text.Trim();
+        var tagText = TagBox.Text.Trim();
+        var id = RustBridge.ValidateIdentity(verText, tagText);
 
-        FeatureCountText.Text = $"已选 {_selectedFeatures.Count} / {_availableFeatures.Count} 组";
-        CameraPreviewBadge.Visibility = id.VersionOk ? Visibility.Visible : Visibility.Collapsed;
-        CameraPreviewText.Text = $"相机显示 C {VersionBox.Text.Trim()}";
-        TagHintText.Text = id.TagOk || string.IsNullOrEmpty(TagBox.Text) ? "仅记录用，不显示在相机菜单" : "格式如 p0";
+        FeatureCountText.Text = $"已选 {_selectedFeatures.Count} / {_availableFeatures.Count}";
+
+        // Update Z8 Top-LCD readout
+        LcdVersionText.Text = isFenestra ? "C 03.11" : (id.VersionOk ? $"C {verText}" : "C --.--");
+        LcdGroupText.Text = isFenestra ? "WLM BASE" : $"{_selectedFeatures.Count}/{_availableFeatures.Count} GRP";
+        LcdFileText.Text = isFenestra
+            ? "Z_8_0311-cold-retry3.bin"
+            : (!string.IsNullOrEmpty(id.OutputFilename) ? id.OutputFilename : "Z_8_NNNN.bin");
+        LcdTagText.Text = isFenestra ? "" : (string.IsNullOrEmpty(tagText) ? "--" : tagText);
 
         var outText = OutputDirBox.Text.Trim();
         if (string.IsNullOrEmpty(outText))
@@ -440,7 +459,7 @@ public sealed partial class MainWindow : Window
         else if (isFenestra)
             OutputPreviewText.Text = $"输出预览：{Path.Combine(outText, "Z_8_0311-cold-retry3.bin")}";
         else if (id.VersionOk && !string.IsNullOrEmpty(id.OutputFilename))
-            OutputPreviewText.Text = $"输出预览：{outText}\\v{VersionBox.Text.Trim()}-{TagBox.Text.Trim()}_<时间戳>\\{id.OutputFilename}";
+            OutputPreviewText.Text = $"输出预览：{outText}\\v{verText}-{tagText}_<时间戳>\\{id.OutputFilename}";
         else
             OutputPreviewText.Text = "输出预览：填写有效版本号（NN.NN）后显示";
 
@@ -458,15 +477,18 @@ public sealed partial class MainWindow : Window
         }
         if (string.IsNullOrEmpty(outText)) reasons.Add("请选择保存目录");
 
+        var canBuild = !_isBusy && !_isChecking && reasons.Count == 0;
+        LcdLed.Fill = canBuild ? OkBrush : (_isBusy ? GoldBrush : DimLedBrush);
+
         BusyRing.IsActive = _isBusy || _isChecking;
         BusyRing.Visibility = (_isBusy || _isChecking) ? Visibility.Visible : Visibility.Collapsed;
         CancelBtn.Visibility = _isBusy ? Visibility.Visible : Visibility.Collapsed;
         BuildBtn.Visibility = _isBusy ? Visibility.Collapsed : Visibility.Visible;
-        BuildBtn.IsEnabled = !_isBusy && !_isChecking && reasons.Count == 0;
+        BuildBtn.IsEnabled = canBuild;
         ReadyHintText.Text = _isBusy
             ? "正在后台构建并校验固件…"
-            : (reasons.Count == 0 ? "全部条件已就绪，可以开始离线构建" : string.Join(" · ", reasons));
-        HeaderStatusText.Text = _isBusy ? "构建中…" : (_isChecking ? "校验中…" : (_checkPassed ? "固件已验证" : "引擎就绪"));
+            : (reasons.Count == 0 ? "一切就绪，可立即离线构建" : string.Join(" · ", reasons));
+        HeaderStatusText.Text = _isBusy ? "构建中" : (_isChecking ? "校验固件中" : (_checkPassed ? "固件已就绪" : "等待原厂固件"));
     }
 
     private static string Abbrev(string? h) =>
